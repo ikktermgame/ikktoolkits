@@ -78,7 +78,7 @@ body:after{
   background:radial-gradient(circle,#fff 0 22%,transparent 23%);
 }
 
-button,input{font:inherit}
+button,input,select{font:inherit}
 
 button{cursor:pointer}
 
@@ -304,14 +304,16 @@ button{cursor:pointer}
 
 .tool-grid{
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:20px;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:stretch;
+  gap:14px;
 }
 
 .tool-card{
   position:relative;
-  min-height:245px;
-  padding:20px 20px 16px;
+  display:flex;
+  flex-direction:column;
+  padding:16px 14px 14px;
   border:3px solid var(--orange);
   border-radius:18px;
   background:linear-gradient(145deg,#ffe071,#ffc94a);
@@ -325,41 +327,55 @@ button{cursor:pointer}
   content:"✦";
   position:absolute;
   color:#fff5b6;
-  font-size:25px;
+  font-size:22px;
   text-shadow:1px 1px 0 #f4ae27;
+  pointer-events:none;
+  z-index:0;
 }
 
-.tool-card:before{left:10px;top:8px}
-.tool-card:after{right:10px;bottom:8px}
+.tool-card:before{left:9px;top:6px}
+.tool-card:after{right:9px;bottom:6px}
+
+.tool-card-top,
+.tool-desc,
+.tool-open{
+  position:relative;
+  z-index:1;
+}
 
 .tool-card:hover{
   transform:translateY(-5px);
   box-shadow:0 12px 0 #ff9f24;
 }
 
+.tool-card.is-coming-soon:hover{
+  transform:none;
+  box-shadow:0 7px 0 #ff9f24;
+}
+
 .tool-card-top{
   display:flex;
   align-items:center;
-  gap:14px;
-  min-height:100px;
+  gap:10px;
+  min-height:68px;
 }
 
 .tool-icon{
-  width:96px;
-  height:96px;
-  flex:0 0 96px;
+  width:64px;
+  height:64px;
+  flex:0 0 64px;
   display:grid;
   place-items:center;
-  font-size:64px;
+  font-size:38px;
   background:rgba(255,255,255,.42);
   border:3px solid rgba(255,255,255,.85);
-  border-radius:16px;
-  box-shadow:4px 4px 0 rgba(225,137,30,.22);
+  border-radius:14px;
+  box-shadow:3px 3px 0 rgba(225,137,30,.22);
 }
 
 .tool-icon img{
-  max-width:88px;
-  max-height:88px;
+  max-width:56px;
+  max-height:56px;
   width:auto;
   height:auto;
   object-fit:contain;
@@ -369,39 +385,70 @@ button{cursor:pointer}
   margin:0;
   color:#ff4b4b;
   font-family:'Press Start 2P',monospace;
-  font-size:17px;
-  line-height:1.45;
-  -webkit-text-stroke:2px #fff;
+  font-size:clamp(10px,0.92vw,12.5px);
+  line-height:1.5;
+  -webkit-text-stroke:1.5px #fff;
   paint-order:stroke fill;
 }
 
 .tool-desc{
-  min-height:45px;
   margin:12px 2px 14px;
   color:#473b32;
-  font-size:15px;
-  line-height:1.55;
+  font-size:14px;
+  line-height:1.5;
   font-weight:600;
 }
 
 .tool-open{
   width:100%;
+  min-height:44px;
+  margin-top:auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
   border:3px solid #fff;
   border-radius:11px;
-  padding:9px 13px;
+  padding:8px 12px;
   background:#fff;
   color:var(--navy);
+  font-size:14px;
   font-weight:700;
+  text-align:left;
   box-shadow:0 3px 0 rgba(66,53,48,.14);
   transition:.14s ease;
 }
 
-.tool-open:hover{
+.tool-open:hover:not(:disabled){
   transform:translateY(-2px);
   background:#fffaf1;
 }
 
-.tool-open span{float:right;font-size:22px;line-height:15px}
+.tool-open:disabled{
+  background:rgba(255,255,255,.72);
+  border-color:rgba(255,255,255,.85);
+  color:#5a4f60;
+  box-shadow:none;
+  cursor:not-allowed;
+}
+
+.tool-open:focus-visible{
+  outline:3px solid var(--navy);
+  outline-offset:2px;
+}
+
+.tool-open span{
+  font-size:20px;
+  line-height:1;
+  flex-shrink:0;
+}
+
+@media (prefers-reduced-motion: reduce){
+  .tool-card,
+  .tool-open{
+    transition:none;
+  }
+}
 
 /* ===== Tools shortcuts ===== */
 .tools-section{margin-top:34px}
@@ -482,6 +529,464 @@ button{cursor:pointer}
 .calc-input:focus{
   border-color:#74cce2;
   box-shadow:0 0 0 4px rgba(116,204,226,.18);
+}
+
+.calc-mode-wrap{margin-bottom:16px}
+
+.calc-select-wrap{position:relative}
+
+.calc-select{
+  width:100%;
+  min-height:48px;
+  appearance:none;
+  -webkit-appearance:none;
+  background:#fff;
+  color:var(--navy);
+  font-weight:700;
+  border:3px solid #bfe9f3;
+  border-radius:13px;
+  padding:11px 42px 11px 14px;
+  outline:0;
+  cursor:pointer;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+
+.calc-select:focus{
+  border-color:#74cce2;
+  box-shadow:0 0 0 4px rgba(116,204,226,.18);
+}
+
+.calc-select:focus-visible{
+  outline:3px solid var(--navy);
+  outline-offset:2px;
+}
+
+.calc-select-wrap::after{
+  content:"▾";
+  position:absolute;
+  right:15px;
+  top:50%;
+  transform:translateY(-50%);
+  color:var(--pink2);
+  font-size:18px;
+  line-height:1;
+  pointer-events:none;
+}
+
+.calc-soon-box{
+  margin-top:6px;
+  padding:18px 16px;
+  border:2px dashed #bfe9f3;
+  border-radius:14px;
+  background:#f7fdff;
+  color:var(--navy);
+  text-align:center;
+  font-weight:600;
+  line-height:1.6;
+}
+
+/* ===== Item Inventory page ===== */
+.inv-tabs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:14px;
+}
+
+.inv-tab{
+  flex:1 1 110px;
+  min-height:44px;
+  padding:9px 12px;
+  border:2px solid #9bdcf0;
+  border-radius:12px;
+  background:#fff;
+  color:var(--navy);
+  font-family:'Press Start 2P',monospace;
+  font-size:10px;
+  line-height:1.4;
+  transition:.15s ease;
+}
+
+.inv-tab:hover{
+  background:#eefaff;
+}
+
+.inv-tab.active{
+  background:var(--yellow);
+  border-color:var(--orange);
+  box-shadow:0 3px 0 var(--orange);
+}
+
+.inv-disc-bar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  padding:12px;
+  margin-bottom:16px;
+  background:#fff8dc;
+  border:2px solid #ffd466;
+  border-radius:14px;
+}
+
+.inv-disc-label{
+  color:var(--navy);
+  font-size:13px;
+  font-weight:700;
+  margin-right:4px;
+}
+
+.inv-disc-btn{
+  min-height:40px;
+  padding:6px 13px;
+  border:2px solid #9bdcf0;
+  border-radius:10px;
+  background:#fff;
+  color:var(--navy);
+  font-size:13px;
+  font-weight:700;
+  transition:.14s ease;
+}
+
+.inv-disc-btn:hover{
+  background:#eefaff;
+}
+
+.inv-disc-btn.active{
+  background:#d63675;
+  border-color:#d63675;
+  color:#fff;
+}
+
+.inv-disc-custom{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-left:auto;
+  font-size:13px;
+  font-weight:700;
+  color:var(--navy);
+}
+
+.inv-disc-input{
+  width:72px;
+  min-height:40px;
+  padding:6px 8px;
+  border:2px solid #bfe9f3;
+  border-radius:10px;
+  background:#fff;
+  color:var(--navy);
+  font-weight:700;
+  text-align:center;
+  outline:0;
+}
+
+.inv-disc-input:focus{
+  border-color:#74cce2;
+  box-shadow:0 0 0 3px rgba(116,204,226,.2);
+}
+
+.inv-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:14px;
+}
+
+.inv-card{
+  display:flex;
+  flex-direction:column;
+  background:#fff;
+  border:3px solid #bfe9f3;
+  border-radius:16px;
+  padding:12px;
+  box-shadow:0 4px 0 rgba(116,204,226,.24);
+  transition:.15s ease;
+}
+
+.inv-card.in-cart{
+  border-color:var(--orange);
+  box-shadow:0 4px 0 #ffd06a;
+}
+
+.inv-thumb{
+  width:100%;
+  height:126px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#fffcf4;
+  border:2px solid #ffe7a3;
+  border-radius:12px;
+  overflow:hidden;
+  margin-bottom:10px;
+}
+
+.inv-thumb img{
+  max-width:92%;
+  max-height:92%;
+  width:auto;
+  height:auto;
+  object-fit:contain;
+}
+
+.inv-item-name{
+  margin:0 0 6px;
+  color:var(--navy);
+  font-size:15px;
+  font-weight:700;
+  line-height:1.4;
+}
+
+.inv-price-row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:6px;
+  margin-bottom:4px;
+}
+
+.inv-echoes-now{
+  color:#d63675;
+  font-size:16px;
+  font-weight:700;
+}
+
+.inv-echoes-old{
+  color:#7c7180;
+  font-size:13px;
+  text-decoration:line-through;
+}
+
+.inv-disc-pill{
+  padding:1px 7px;
+  border-radius:999px;
+  background:#ffe8a3;
+  color:var(--navy);
+  font-size:11px;
+  font-weight:700;
+}
+
+.inv-baht{
+  margin:0 0 12px;
+  color:#5d4d43;
+  font-size:13px;
+  font-weight:600;
+}
+
+.inv-controls{
+  margin-top:auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+
+.inv-qty-btn{
+  min-width:44px;
+  min-height:44px;
+  border:0;
+  border-radius:11px;
+  color:#fff;
+  font-size:20px;
+  font-weight:700;
+  line-height:1;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  transition:.12s ease;
+}
+
+.inv-qty-minus{
+  background:#dc2626;
+  box-shadow:0 3px 0 #991b1b;
+}
+
+.inv-qty-plus{
+  background:#15803d;
+  box-shadow:0 3px 0 #14532d;
+}
+
+.inv-qty-btn:disabled{
+  background:#cbd5e1;
+  color:#475569;
+  box-shadow:none;
+  cursor:not-allowed;
+}
+
+.inv-qty-btn:active:not(:disabled){
+  transform:translateY(2px);
+  box-shadow:none;
+}
+
+.inv-qty-count{
+  min-width:28px;
+  text-align:center;
+  color:var(--navy);
+  font-size:16px;
+  font-weight:700;
+}
+
+.inv-empty{
+  grid-column:1 / -1;
+  text-align:center;
+  padding:24px 14px;
+  background:#fff;
+  border:2px dashed #bfe9f3;
+  border-radius:14px;
+  color:#5d4d43;
+  font-weight:600;
+}
+
+.inv-tags-section{
+  margin-top:16px;
+  padding:12px 14px;
+  background:#fff;
+  border:2px solid #bfe9f3;
+  border-radius:14px;
+}
+
+.inv-tags-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:8px;
+}
+
+.inv-tags-title{
+  color:var(--navy);
+  font-size:13px;
+  font-weight:700;
+}
+
+.inv-clear-btn{
+  min-height:36px;
+  padding:4px 12px;
+  border:2px solid #fecdd3;
+  border-radius:9px;
+  background:#fff1f2;
+  color:#9f1239;
+  font-size:12px;
+  font-weight:700;
+}
+
+.inv-clear-btn:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.inv-tags-list{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+
+.inv-tag{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 10px;
+  border-radius:999px;
+  background:#fff7df;
+  border:2px solid #ffd466;
+  color:var(--navy);
+  font-size:12px;
+  font-weight:700;
+}
+
+.inv-tag-del{
+  min-width:24px;
+  min-height:24px;
+  border:0;
+  border-radius:999px;
+  background:#dc2626;
+  color:#fff;
+  font-size:13px;
+  font-weight:700;
+  line-height:1;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.inv-calc-zone{
+  margin-top:16px;
+  padding-top:16px;
+  border-top:2px dashed #ffd466;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.inv-field-error{
+  margin:6px 0 0;
+  color:#b91c1c;
+  font-size:13px;
+  font-weight:600;
+}
+
+.inv-copy-row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px;
+  margin-top:14px;
+}
+
+.inv-copy-btn{
+  min-height:46px;
+  flex:1 1 220px;
+  padding:10px 16px;
+  border:2px solid #74cce2;
+  border-radius:13px;
+  background:#fff;
+  color:var(--navy);
+  font-size:14px;
+  font-weight:700;
+  box-shadow:0 3px 0 rgba(116,204,226,.28);
+  transition:.14s ease;
+}
+
+.inv-copy-btn:hover{
+  background:#eefaff;
+}
+
+.inv-copy-toast{
+  padding:6px 12px;
+  border-radius:10px;
+  background:#dcfce7;
+  color:#14532d;
+  font-size:13px;
+  font-weight:700;
+}
+
+.inv-tab:focus-visible,
+.inv-disc-btn:focus-visible,
+.inv-qty-btn:focus-visible,
+.inv-clear-btn:focus-visible,
+.inv-tag-del:focus-visible,
+.inv-copy-btn:focus-visible{
+  outline:3px solid var(--navy);
+  outline-offset:2px;
+}
+
+@media(max-width:1024px){
+  .inv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:760px){
+  .page-title{font-size:clamp(16px,4.4vw,22px)}
+  .calc-card{padding:18px 14px}
+  .inv-disc-custom{margin-left:0;width:100%}
+  .inv-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .inv-card{padding:12px}
+  .inv-thumb{height:112px}
+  .inv-item-name{font-size:14px}
+}
+
+@media(max-width:480px){
+  .inv-grid{grid-template-columns:1fr;gap:12px}
+  .inv-thumb{height:124px}
 }
 
 .calc-primary{
@@ -916,9 +1421,18 @@ button{cursor:pointer}
   .hero{min-height:340px}
   .hero-character{width:360px}
   .logo{width:155px}
-  .tool-grid{grid-template-columns:1fr}
-  .tool-card{min-height:205px}
   .shortcut-grid{grid-template-columns:1fr 1fr}
+}
+
+@media(max-width:1024px){
+  .tool-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:16px;
+  }
+  .tool-card{padding:18px 16px 16px}
+  .tool-icon{width:72px;height:72px;flex-basis:72px;font-size:44px}
+  .tool-icon img{max-width:64px;max-height:64px}
+  .tool-name{font-size:clamp(12px,1.8vw,15px)}
 }
 
 @media(max-width:760px){
@@ -1003,14 +1517,18 @@ button{cursor:pointer}
   .section-title{font-size:18px}
   .section-note{font-size:7px}
 
+  .tool-grid{
+    grid-template-columns:1fr;
+    gap:14px;
+  }
+
   .tool-card{
-    min-height:0;
     padding:16px;
   }
 
-  .tool-card-top{min-height:88px}
-  .tool-icon{width:78px;height:78px;flex-basis:78px;font-size:50px}
-  .tool-icon img{max-width:72px;max-height:72px}
+  .tool-card-top{min-height:72px}
+  .tool-icon{width:72px;height:72px;flex-basis:72px;font-size:44px}
+  .tool-icon img{max-width:64px;max-height:64px}
   .tool-name{font-size:13px}
   .tool-desc{font-size:14px}
 
@@ -1095,9 +1613,7 @@ button{cursor:pointer}
 
   <header class="hero">
     <div class="logo">
-      <div class="logo">
-  <img src="ikk_logo.png" alt="IKK TERMGAME">
-</div>
+      <img src="ikk_logo.png" alt="IKK TERMGAME">
     </div>
 
     <div class="pixel-deco d1">✚</div>
@@ -1135,34 +1651,45 @@ button{cursor:pointer}
 
         <article class="tool-card">
           <div class="tool-card-top">
-            <div class="tool-icon">🔮</div>
+            <div class="tool-icon">📫</div>
             <h3 class="tool-name">ECHOES<br>CALCULATOR</h3>
           </div>
-          <p class="tool-desc">คำนวณ Echoes ที่ตามต้องการ</p>
-          <button class="tool-open" onclick="show('echoes')">
-            เริ่มคำนวณ <span>›</span>
+          <p class="tool-desc">คำนวณ Echoes และยอดเติมเงินสะสม</p>
+          <button class="tool-open" type="button" onclick="show('echoes')">
+            เริ่มคำนวณ <span aria-hidden="true">›</span>
           </button>
         </article>
 
         <article class="tool-card">
           <div class="tool-card-top">
-            <div class="tool-icon">🎟️</div>
-            <h3 class="tool-name">RECHARRGE GIFT<br>CALCULATOR</h3>
+            <div class="tool-icon">🛒</div>
+            <h3 class="tool-name">ITEM<br>INVENTORY</h3>
           </div>
-          <p class="tool-desc">คำนวณยอดเติมเงินสะสม<br>แพ็กคุ้มที่สุด</p>
-          <button class="tool-open" onclick="show('points')">
-            เริ่มคำนวณ <span>›</span>
+          <p class="tool-desc">เช็กรายการไอเทมและสกินในคลัง</p>
+          <button class="tool-open" type="button" onclick="show('inventory')">
+            เริ่มคำนวณ <span aria-hidden="true">›</span>
           </button>
         </article>
 
         <article class="tool-card">
           <div class="tool-card-top">
             <div class="tool-icon">🔮</div>
-            <h3 class="tool-name">ORB<br>CALCULATOR</h3>
+            <h3 class="tool-name">ESSENCE<br>CALCULATOR</h3>
           </div>
-          <p class="tool-desc">เติม x ลูกแก้ว<br>ใช้กี่กระดุมแดง</p>
-          <button class="tool-open" onclick="show('orb')">
-            เริ่มคำนวณ <span>›</span>
+          <p class="tool-desc">คำนวณลูกแก้ว Essence และจำนวน Echoes ที่ได้รับ</p>
+          <button class="tool-open" type="button" onclick="show('orb')">
+            เริ่มคำนวณ <span aria-hidden="true">›</span>
+          </button>
+        </article>
+
+        <article class="tool-card">
+          <div class="tool-card-top">
+            <div class="tool-icon">🎫</div>
+            <h3 class="tool-name">ROV COUPON<br>CALCULATOR</h3>
+          </div>
+          <p class="tool-desc">คำนวณคูปอง ROV และงบประมาณ</p>
+          <button class="tool-open" type="button" onclick="show('rov')">
+            เริ่มคำนวณ <span aria-hidden="true">›</span>
           </button>
         </article>
 
@@ -1284,13 +1811,67 @@ function calc(target,mode='e'){
  return best||{a:0,b:0,c:0,d:0,price:0,echoes:0,v:0};
 }
 
-function result(b,target,label='Echoes',customStats=null){
+function calcBudget(budget){
+ budget=Math.max(0,Math.floor(Number(budget)||0));
+ if(budget<30){
+  return {a:0,b:0,c:0,d:0,price:0,echoes:0,change:budget};
+ }
+
+ const smallPacks=[{e:66,c:30,key:'a'},{e:203,c:90,key:'b'},{e:335,c:145,key:'c'}];
+ const smallLimit=Math.min(budget,2500);
+ const dp=Array(smallLimit+1).fill(null);
+ dp[0]={a:0,b:0,c:0,price:0,echoes:0};
+
+ const isBetter=(cand,cur)=>!cur||cand.echoes>cur.echoes||(cand.echoes===cur.echoes&&cand.price<cur.price);
+
+ for(let cost=1;cost<=smallLimit;cost++){
+  let best=dp[cost-1];
+  for(const pack of smallPacks){
+   if(cost<pack.c||!dp[cost-pack.c])continue;
+   const prev=dp[cost-pack.c];
+   const cand={
+    a:prev.a,b:prev.b,c:prev.c,
+    price:prev.price+pack.c,
+    echoes:prev.echoes+pack.e
+   };
+   cand[pack.key]++;
+   if(isBetter(cand,best))best=cand;
+  }
+  dp[cost]=best;
+ }
+
+ let maxD=Math.floor(budget/283);
+ while(maxD>0&&maxD*p759(maxD)>budget)maxD--;
+
+ let best=null;
+ const startD=Math.max(0,maxD-6);
+ for(let d=startD;d<=maxD;d++){
+  const dCost=d*p759(d);
+  const rem=budget-dCost;
+  if(rem<0||rem>smallLimit)continue;
+  const small=dp[rem];
+  if(!small)continue;
+  const cand={
+   a:small.a,b:small.b,c:small.c,d,
+   price:small.price+dCost,
+   echoes:small.echoes+d*759
+  };
+  if(isBetter(cand,best))best=cand;
+ }
+
+ if(!best)return {a:0,b:0,c:0,d:0,price:0,echoes:0,change:budget};
+ best.change=Math.max(0,budget-best.price);
+ return best;
+}
+
+function result(b,target,label='Echoes',customStats=null,boxTitle='CHEAPEST COMBINATION',emptyNote=''){
   const stats = customStats || [
     {label:`ต้องการ ${label}`,value:target.toLocaleString()},
     {label:'ได้รับ Echoes',value:b.echoes.toLocaleString()},
     {label:'ราคา',value:`${b.price.toLocaleString()}฿`,cls:'price'}
   ];
-  return `<div class="result"><div class="title">CHEAPEST COMBINATION</div>
+  return `<div class="result"><div class="title">${boxTitle}</div>
+  ${emptyNote?`<div class="line"><b>${emptyNote}</b></div>`:''}
   ${b.d?`<div class="line"><b>759 Echoes × ${b.d}</b></div>`:''}
   ${b.c?`<div class="line"><b>335 Echoes × ${b.c}</b></div>`:''}
   ${b.b?`<div class="line"><b>203 Echoes × ${b.b}</b></div>`:''}
@@ -1299,6 +1880,7 @@ function result(b,target,label='Echoes',customStats=null){
 }
 
 const WEB_APP_URL='https://script.google.com/macros/s/AKfycbw3xipY2M3nkBGmAp2J-gt5wrc6f2wt_242F3vRHeaDUlX3B3yJGcIMIgpQXvGQn3rQ/exec';
+const INVENTORY_API_URL='';
 /* ===== URL ของแต่ละหน้า =====
    ชื่อหน้า (ซ้าย) -> ส่วนท้ายของ URL (ขวา)  แก้ชื่อ/เพิ่มหน้าใหม่ได้ที่นี่ที่เดียว
    เช่น claim -> https://ikktermgame.github.io/ikktoolkits/earnpoints          */
@@ -1306,13 +1888,16 @@ const TOOLKIT_ROOT='/ikktoolkits/';   // ชื่อ repo บน GitHub Pages (
 const ROUTES={
   home:'',
   echoes:'echoes',
+  budget:'budget',
   points:'recharge',
   orb:'essence',
+  inventory:'inventory',
+  rov:'rov',
   claim:'earnpoints',
   info:'guide'
 };
 /* ปุ่มเมนูด้านบนที่ต้องไฮไลต์ เมื่ออยู่หน้านั้นๆ */
-const NAV_OF={home:'home',echoes:'calculator',points:'calculator',orb:'calculator',claim:'earnpoints',info:''};
+const NAV_OF={home:'home',echoes:'calculator',budget:'calculator',points:'calculator',orb:'calculator',inventory:'calculator',rov:'calculator',claim:'earnpoints',info:''};
 
 function openEarnPoints(){show('claim')}
 function openCalculator(){show('echoes')}
@@ -1335,19 +1920,24 @@ function renderHome(){
    </div>
    <div class="tool-grid">
      <article class="tool-card">
-       <div class="tool-card-top"><div class="tool-icon">📬</div><h3 class="tool-name">ECHOES<br>CALCULATOR</h3></div>
-       <p class="tool-desc">คำนวณ Echoes ที่ต้องการ</p>
-       <button class="tool-open" onclick="show('echoes')">เริ่มคำนวณ <span>›</span></button>
+       <div class="tool-card-top"><div class="tool-icon">📫</div><h3 class="tool-name">ECHOES<br>CALCULATOR</h3></div>
+       <p class="tool-desc">คำนวณ Echoes และยอดเติมเงินสะสม</p>
+       <button class="tool-open" type="button" onclick="show('echoes')">เริ่มคำนวณ <span aria-hidden="true">›</span></button>
      </article>
      <article class="tool-card">
-       <div class="tool-card-top"><div class="tool-icon">🎟️</div><h3 class="tool-name">RECHARRGE GIFT<br>CALCULATOR</h3></div>
-       <p class="tool-desc">คำนวณยอดรางวัลเติมเงินสะสม</p>
-       <button class="tool-open" onclick="show('points')">เริ่มคำนวณ <span>›</span></button>
+       <div class="tool-card-top"><div class="tool-icon">🛒</div><h3 class="tool-name">ITEM<br>INVENTORY</h3></div>
+       <p class="tool-desc">เช็กรายการไอเทมและสกินในคลัง</p>
+       <button class="tool-open" type="button" onclick="show('inventory')">เริ่มคำนวณ <span aria-hidden="true">›</span></button>
      </article>
      <article class="tool-card">
        <div class="tool-card-top"><div class="tool-icon">🔮</div><h3 class="tool-name">ESSENCE<br>CALCULATOR</h3></div>
-       <p class="tool-desc">คำนวณลูกแก้ว Essence<br>และจำนวน Echoes ที่ได้รับ</p>
-       <button class="tool-open" onclick="show('orb')">เริ่มคำนวณ <span>›</span></button>
+       <p class="tool-desc">คำนวณลูกแก้ว Essence และจำนวน Echoes ที่ได้รับ</p>
+       <button class="tool-open" type="button" onclick="show('orb')">เริ่มคำนวณ <span aria-hidden="true">›</span></button>
+     </article>
+     <article class="tool-card">
+       <div class="tool-card-top"><div class="tool-icon">🎫</div><h3 class="tool-name">ROV COUPON<br>CALCULATOR</h3></div>
+       <p class="tool-desc">คำนวณคูปอง ROV และงบประมาณ</p>
+       <button class="tool-open" type="button" onclick="show('rov')">เริ่มคำนวณ <span aria-hidden="true">›</span></button>
      </article>
    </div>
    <section class="tools-section">
@@ -1387,30 +1977,60 @@ function renderPage(title,sub,html){
 
 function renderView(page){
 
- if(page==='echoes'){
-  renderPage('📬 ECHOES CALCULATOR','คำนวนแพ็กกระดุมตามจำนวนที่ต้องการ',`
-   <div class="calc-card">
-    <label class="calc-label">จำนวน Echoes ที่ต้องการ</label>
+ if(page==='echoes'||page==='budget'||page==='points'){
+  const isPoints=page==='points';
+  const isBudget=page==='budget';
+  const subText=isBudget
+   ?'คำนวณชุดแพ็กที่ได้รับ Echoes คุ้มที่สุดตามงบประมาณ'
+   :(isPoints?'คิดตามยอดรางวัลเติมเงินสะสม':'คำนวนแพ็กกระดุมตามจำนวนที่ต้องการ');
+  const inputLabel=isBudget
+   ?'งบประมาณที่มี (บาท)'
+   :(isPoints?'กรอกยอดเติมสะสมที่ต้องการ':'จำนวน Echoes ที่ต้องการ');
+  const calcFn=isBudget?'gb()':(isPoints?'gp()':'go()');
+  renderPage(
+   '📫 ECHOES CALCULATOR',
+   subText,
+   `<div class="calc-card">
+    <div class="calc-mode-wrap">
+     <label class="calc-label" for="echoesMode">เลือกโหมดคำนวณ</label>
+     <div class="calc-select-wrap">
+      <select id="echoesMode" class="calc-select" onchange="if(this.value==='echoes'||this.value==='budget'||this.value==='points')show(this.value)">
+       <option value="echoes"${page==='echoes'?' selected':''}>คำนวณกระดุม</option>
+       <option value="budget"${isBudget?' selected':''}>คำนวณตามงบ</option>
+       <option value="points"${isPoints?' selected':''}>คำนวณยอดเติมเงินสะสม</option>
+      </select>
+     </div>
+    </div>
+    <label class="calc-label" for="n">${inputLabel}</label>
     <div class="calc-row">
-     <input id="n" class="calc-input" type="number" value="0" min="0">
-     <button class="calc-primary" onclick="go()">คำนวณ</button>
+     <input id="n" class="calc-input" type="number" value="0" min="0"${isBudget?' placeholder="เช่น 500"':''}>
+     <button class="calc-primary" type="button" onclick="${calcFn}">คำนวณ</button>
     </div>
     <div id="r"></div>
-   </div>`);
-  go();
+   </div>`
+  );
+  const nEl=document.getElementById('n');
+  if(nEl){
+   nEl.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(isBudget)gb();else if(isPoints)gp();else go();}});
+   if(isBudget)nEl.addEventListener('input',gb);
+  }
+  if(isBudget)gb();else if(isPoints)gp();else go();
  }
 
- if(page==='points'){
-  renderPage('🎟️ RECHARRGE GIFT CALCULATOR','คิดตามยอดรางวัลเติมเงินสะสม',`
+ if(page==='rov'){
+  renderPage('🎫 ROV COUPON CALCULATOR','คำนวณคูปอง ROV และงบประมาณ',`
    <div class="calc-card">
-    <label class="calc-label">กรอกยอดเติมสะสมที่ต้องการ</label>
-    <div class="calc-row">
-     <input id="n" class="calc-input" type="number" value="0" min="0">
-     <button class="calc-primary" onclick="gp()">คำนวณ</button>
+    <div class="calc-mode-wrap">
+     <label class="calc-label" for="rovMode">เลือกโหมดคำนวณ</label>
+     <div class="calc-select-wrap">
+      <select id="rovMode" class="calc-select">
+       <option value="coupon" selected>คำนวณคูปอง (เร็วๆ นี้)</option>
+       <option value="budget">คำนวณตามงบ (เร็วๆ นี้)</option>
+      </select>
+     </div>
     </div>
-    <div id="r"></div>
+    <div class="calc-soon-box">กำลังเตรียมข้อมูลคำนวณคูปอง ROV — เร็วๆ นี้</div>
    </div>`);
-  gp();
  }
 
  if(page==='orb'){
@@ -1447,6 +2067,42 @@ function renderView(page){
     </div>
    </div>`);
   orb();
+ }
+
+ if(page==='inventory'){
+  renderPage('🛒 ITEM INVENTORY','เลือกไอเทมที่ต้องการเพื่อคำนวณ Echoes และราคาแพ็กอัตโนมัติ',`
+   <div class="calc-card">
+    <div class="inv-tabs" id="invTabs" role="tablist" aria-label="หมวดหมู่ไอเทม"></div>
+    <div class="inv-disc-bar" id="invDiscBar"></div>
+    <div class="inv-grid" id="invGrid"></div>
+    <div class="inv-tags-section" id="invTagsSection">
+     <div class="inv-tags-head">
+      <span class="inv-tags-title">รายการที่เลือก (<span id="invCartCount">0</span> ชิ้น)</span>
+      <button id="invClearBtn" class="inv-clear-btn" type="button" onclick="clearInventoryCart()">ล้างทั้งหมด</button>
+     </div>
+     <div class="inv-tags-list" id="invTagsList"></div>
+    </div>
+    <div class="inv-calc-zone">
+     <div>
+      <label class="calc-label" for="invFormulaInput">จำนวน ECHOES ที่ต้องใช้ (แก้ไขหรือบวกลบตัวเลขเองได้)</label>
+      <div class="calc-row">
+       <input id="invFormulaInput" class="calc-input" type="text" value="0" placeholder="เช่น 1388+833+1068" autocomplete="off">
+       <button class="calc-primary" type="button" onclick="updateInventoryResult()">คำนวณ</button>
+      </div>
+      <p id="invFormulaError" class="inv-field-error" style="display:none"></p>
+     </div>
+     <div>
+      <label class="calc-label" for="invOwnedInput">หัก Echoes ที่มีอยู่ / คูปองส่วนลด (ไม่บังคับ)</label>
+      <input id="invOwnedInput" class="calc-input" type="number" min="0" step="1" placeholder="0 (ไม่บังคับ)">
+     </div>
+    </div>
+    <div id="invResult"></div>
+    <div class="inv-copy-row">
+     <button id="invCopyBtn" class="inv-copy-btn" type="button" onclick="copyInventorySummary()">📋 คัดลอกสรุปราคาส่งลูกค้า</button>
+     <span id="invCopyToast" class="inv-copy-toast" style="display:none">คัดลอกแล้ว!</span>
+    </div>
+   </div>`);
+  initInventoryPage();
  }
 
  if(page==='info'){
@@ -1501,6 +2157,24 @@ function go(){
  if(n<0)n=0;
  let b=calc(n,'e');
  document.getElementById('r').innerHTML=result(b,n);
+}
+
+function gb(){
+ const budget=Math.max(0,Math.floor(Number(document.getElementById('n').value)||0));
+ const b=calcBudget(budget);
+ const emptyNote=(budget>0&&b.echoes===0)?'งบขั้นต่ำเริ่มต้นที่ 30฿ (66 Echoes)':'';
+ document.getElementById('r').innerHTML=result(
+  b,
+  budget,
+  'บาท',
+  [
+   {label:'ได้รับ Echoes',value:b.echoes.toLocaleString()},
+   {label:'ยอดที่ใช้จริง',value:`${b.price.toLocaleString()}฿`,cls:'price'},
+   {label:'เงินทอนคงเหลือ',value:`${b.change.toLocaleString()}฿`}
+  ],
+  'BEST COMBINATION',
+  emptyNote
+ );
 }
 
 function gp(){
@@ -1629,6 +2303,458 @@ function initClaim(){
    window.history.replaceState({},document.title,window.location.pathname);
    claimCodeInput.focus();
  });
+}
+
+/* ===== Item Inventory Logic ===== */
+const INV_CATEGORIES=['SKIN','ACCESSORIES','PET','ROOM'];
+const INV_DEMO_KEY='ikk_inventory_demo_items';
+const INV_CACHE_KEY='ikk_inventory_cache';
+const INV_PRESETS={
+  skin_s:{src:'Skin_S.png'},
+  skin_a:{src:'Skin_A.png'},
+  acc_s:{src:'Acc_S.png'},
+  acc_a:{src:'Acc_A.png'},
+  pet:{src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect x="6" y="6" width="168" height="168" rx="24" fill="#fff4d6" stroke="#ff9f24" stroke-width="6"/><text x="90" y="92" font-size="60" text-anchor="middle" dominant-baseline="middle">🐾</text><text x="90" y="148" font-family="sans-serif" font-size="16" font-weight="700" fill="#25224b" text-anchor="middle">PET</text></svg>')},
+  room:{src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect x="6" y="6" width="168" height="168" rx="24" fill="#eef8ff" stroke="#74cce2" stroke-width="6"/><text x="90" y="92" font-size="60" text-anchor="middle" dominant-baseline="middle">🛋️</text><text x="90" y="148" font-family="sans-serif" font-size="16" font-weight="700" fill="#25224b" text-anchor="middle">ROOM</text></svg>')}
+};
+const INV_DEFAULT_ITEMS=[
+  {id:'demo-skin-s',category:'SKIN',name:'สกิน S',echoes:2888,imageType:'preset',imageValue:'skin_s',active:true,sortOrder:1},
+  {id:'demo-skin-a',category:'SKIN',name:'สกิน A',echoes:1388,imageType:'preset',imageValue:'skin_a',active:true,sortOrder:2},
+  {id:'demo-acc-s',category:'ACCESSORIES',name:'ประดับ S',echoes:1888,imageType:'preset',imageValue:'acc_s',active:true,sortOrder:3},
+  {id:'demo-acc-a',category:'ACCESSORIES',name:'ประดับ A',echoes:1068,imageType:'preset',imageValue:'acc_a',active:true,sortOrder:4},
+  {id:'demo-pet-1',category:'PET',name:'สัตว์เลี้ยงน่ารัก',echoes:888,imageType:'preset',imageValue:'pet',active:true,sortOrder:5},
+  {id:'demo-room-1',category:'ROOM',name:'เฟอร์นิเจอร์ห้องธีมหรู',echoes:1288,imageType:'preset',imageValue:'room',active:true,sortOrder:6}
+];
+
+let invUidCounter=0;
+const invState={
+  items:[],
+  category:'SKIN',
+  discountPct:0,
+  customDiscText:'',
+  cart:[],
+  loading:false,
+  loadError:false
+};
+
+function invEscapeHtml(s){
+  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function invResolveImage(item){
+  if(item.imageType==='upload'&&item.imageValue&&item.imageValue.indexOf('data:image/')===0){
+    return item.imageValue;
+  }
+  return (INV_PRESETS[item.imageValue]||INV_PRESETS.skin_s).src;
+}
+
+function invDiscountedEchoes(baseEchoes,pct){
+  return Math.max(0,Math.round((Number(baseEchoes)||0)*(100-pct)/100));
+}
+
+function parseSafeEchoesFormula(raw){
+  const cleaned=String(raw||'').replace(/\s+/g,'');
+  if(!cleaned)return {valid:true,total:0};
+  if(!/^[0-9+-]+$/.test(cleaned))return {valid:false,total:0};
+  const expr=cleaned.replace(/[+-]+$/,'');
+  if(!expr)return {valid:true,total:0};
+  if(!/^[+-]?\d+(?:[+-]\d+)*$/.test(expr))return {valid:false,total:0};
+  const tokens=expr.match(/[+-]?\d+/g)||[];
+  let sum=0;
+  for(const tok of tokens)sum+=Number(tok);
+  return {valid:true,total:Math.max(0,Math.round(sum))};
+}
+
+function invReadDemoItems(){
+  try{
+    const raw=localStorage.getItem(INV_DEMO_KEY);
+    if(raw){
+      const parsed=JSON.parse(raw);
+      if(Array.isArray(parsed))return parsed;
+    }
+  }catch{}
+  const seeded=INV_DEFAULT_ITEMS.map(x=>Object.assign({},x));
+  try{localStorage.setItem(INV_DEMO_KEY,JSON.stringify(seeded));}catch{}
+  return seeded;
+}
+
+function invLoadData(){
+  invState.loadError=false;
+  if(!INVENTORY_API_URL){
+    invState.items=invReadDemoItems().filter(x=>x.active!==false);
+    renderInventoryGrid();
+    return;
+  }
+  let hasCache=false;
+  try{
+    const cached=localStorage.getItem(INV_CACHE_KEY);
+    if(cached){
+      const parsed=JSON.parse(cached);
+      if(Array.isArray(parsed)){
+        invState.items=parsed.filter(x=>x.active!==false);
+        hasCache=true;
+      }
+    }
+  }catch{}
+  if(!hasCache)invState.loading=true;
+  renderInventoryGrid();
+
+  fetch(INVENTORY_API_URL,{
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({action:'list_items'}),
+    cache:'no-store'
+  })
+    .then(r=>r.json())
+    .then(data=>{
+      invState.loading=false;
+      if(data&&data.status==='success'&&Array.isArray(data.items)){
+        invState.loadError=false;
+        try{localStorage.setItem(INV_CACHE_KEY,JSON.stringify(data.items));}catch{}
+        invState.items=data.items.filter(x=>x.active!==false);
+      }else if(!hasCache){
+        invState.loadError=true;
+      }
+      if(document.getElementById('invGrid'))renderInventoryGrid();
+    })
+    .catch(()=>{
+      invState.loading=false;
+      if(!hasCache)invState.loadError=true;
+      if(document.getElementById('invGrid'))renderInventoryGrid();
+    });
+}
+
+function initInventoryPage(){
+  renderInventoryTabs();
+  renderInventoryDiscBar();
+  renderInventoryTags();
+
+  const formulaEl=document.getElementById('invFormulaInput');
+  const ownedEl=document.getElementById('invOwnedInput');
+  if(formulaEl){
+    formulaEl.value=invState.cart.length?invState.cart.map(x=>String(x.finalEchoes)).join('+'):'0';
+    formulaEl.addEventListener('input',()=>{
+      updateInventoryResult();
+      updateInventoryClearState();
+    });
+  }
+  if(ownedEl){
+    ownedEl.addEventListener('input',()=>{
+      updateInventoryResult();
+      updateInventoryClearState();
+    });
+  }
+
+  invLoadData();
+  updateInventoryResult();
+  updateInventoryClearState();
+}
+
+function renderInventoryTabs(){
+  const el=document.getElementById('invTabs');
+  if(!el)return;
+  el.innerHTML=INV_CATEGORIES.map(cat=>{
+    const active=invState.category===cat;
+    return `<button type="button" role="tab" aria-selected="${active}" class="inv-tab${active?' active':''}" onclick="setInventoryCategory('${cat}')">${cat}</button>`;
+  }).join('');
+}
+
+function setInventoryCategory(cat){
+  if(!INV_CATEGORIES.includes(cat))return;
+  invState.category=cat;
+  renderInventoryTabs();
+  renderInventoryGrid();
+}
+
+function renderInventoryDiscBar(){
+  const el=document.getElementById('invDiscBar');
+  if(!el)return;
+  const presets=[
+    {label:'ปกติ',val:0},
+    {label:'-15%',val:15},
+    {label:'-20%',val:20},
+    {label:'-40%',val:40}
+  ];
+  el.innerHTML=`
+    <span class="inv-disc-label">ส่วนลด:</span>
+    ${presets.map(p=>{
+      const active=invState.discountPct===p.val&&invState.customDiscText==='';
+      return `<button type="button" data-disc="${p.val}" class="inv-disc-btn${active?' active':''}" onclick="setInventoryDiscount(${p.val},true)">${p.label}</button>`;
+    }).join('')}
+    <label class="inv-disc-custom" for="invCustomDisc">
+      <span>ลดเอง</span>
+      <input id="invCustomDisc" class="inv-disc-input" type="number" min="0" max="99" step="1" placeholder="0" value="${invEscapeHtml(invState.customDiscText)}">
+      <span>%</span>
+    </label>`;
+
+  const customInput=document.getElementById('invCustomDisc');
+  if(customInput){
+    customInput.addEventListener('input',()=>{
+      const raw=customInput.value.trim();
+      const buttons=el.querySelectorAll('.inv-disc-btn');
+      if(raw===''){
+        invState.customDiscText='';
+        invState.discountPct=0;
+        buttons.forEach(b=>b.classList.toggle('active',b.getAttribute('data-disc')==='0'));
+      }else{
+        let num=Math.floor(Number(raw)||0);
+        if(num<0)num=0;
+        if(num>99){
+          num=99;
+          customInput.value='99';
+        }
+        invState.customDiscText=String(num);
+        invState.discountPct=num;
+        buttons.forEach(b=>b.classList.remove('active'));
+      }
+      renderInventoryGrid();
+    });
+  }
+}
+
+function setInventoryDiscount(pct,fromPreset=false){
+  const clamped=Math.max(0,Math.min(99,Math.floor(Number(pct)||0)));
+  invState.discountPct=clamped;
+  if(fromPreset)invState.customDiscText='';
+  renderInventoryDiscBar();
+  renderInventoryGrid();
+}
+
+function renderInventoryGrid(){
+  const el=document.getElementById('invGrid');
+  if(!el)return;
+  if(invState.loading&&invState.items.length===0){
+    el.innerHTML=`<div class="inv-empty">กำลังโหลดรายการไอเทม...</div>`;
+    return;
+  }
+  if(invState.loadError&&invState.items.length===0){
+    el.innerHTML=`<div class="inv-empty"><p style="margin:0 0 10px">โหลดข้อมูลไอเทมไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อ</p><button type="button" class="inv-disc-btn" onclick="invLoadData()">ลองโหลดใหม่</button></div>`;
+    return;
+  }
+
+  const list=invState.items.filter(x=>x.category===invState.category);
+  if(list.length===0){
+    el.innerHTML=`<div class="inv-empty">ยังไม่มีไอเทมในหมวด ${invEscapeHtml(invState.category)}</div>`;
+    return;
+  }
+
+  const pct=invState.discountPct;
+  el.innerHTML=list.map(item=>{
+    const baseEchoes=Math.max(0,Math.round(Number(item.echoes)||0));
+    const finalEchoes=invDiscountedEchoes(baseEchoes,pct);
+    const baht=calc(finalEchoes,'e').price;
+    const count=invState.cart.filter(c=>c.itemId===item.id).length;
+    const imgSrc=invResolveImage(item);
+    return `
+      <article class="inv-card${count>0?' in-cart':''}">
+        <div class="inv-thumb">
+          <img src="${imgSrc}" alt="${invEscapeHtml(item.name)}">
+        </div>
+        <h3 class="inv-item-name">${invEscapeHtml(item.name)}</h3>
+        <div class="inv-price-row">
+          <strong class="inv-echoes-now">${finalEchoes.toLocaleString('th-TH')} E</strong>
+          ${pct>0?`<span class="inv-echoes-old">${baseEchoes.toLocaleString('th-TH')}</span><span class="inv-disc-pill">-${pct}%</span>`:''}
+        </div>
+        <p class="inv-baht">~${baht.toLocaleString('th-TH')} บาท</p>
+        <div class="inv-controls">
+          <button type="button" class="inv-qty-btn inv-qty-minus" aria-label="ลด ${invEscapeHtml(item.name)}" ${count===0?'disabled':''} onclick="removeInventoryItem('${invEscapeHtml(item.id)}')">−</button>
+          <span class="inv-qty-count" aria-live="polite">${count}</span>
+          <button type="button" class="inv-qty-btn inv-qty-plus" aria-label="เพิ่ม ${invEscapeHtml(item.name)}" onclick="addInventoryItem('${invEscapeHtml(item.id)}')">+</button>
+        </div>
+      </article>`;
+  }).join('');
+}
+
+function updateInventoryClearState(){
+  const clearBtn=document.getElementById('invClearBtn');
+  if(!clearBtn)return;
+  const formulaEl=document.getElementById('invFormulaInput');
+  const ownedEl=document.getElementById('invOwnedInput');
+  const formulaVal=formulaEl?formulaEl.value.trim():'';
+  const ownedVal=ownedEl?ownedEl.value.trim():'';
+  const hasFormula=(formulaVal!==''&&formulaVal!=='0');
+  const hasOwned=(ownedVal!==''&&Number(ownedVal)!==0);
+  clearBtn.disabled=(invState.cart.length===0&&!hasFormula&&!hasOwned);
+}
+
+function renderInventoryTags(){
+  const listEl=document.getElementById('invTagsList');
+  const countEl=document.getElementById('invCartCount');
+  if(!listEl||!countEl)return;
+
+  countEl.textContent=invState.cart.length;
+  updateInventoryClearState();
+
+  if(invState.cart.length===0){
+    listEl.innerHTML=`<span style="font-size:13px;color:#7c7180">ยังไม่ได้เลือกไอเทม (กด + บนการ์ด หรือพิมพ์ตัวเลขในช่องด้านล่างได้ทันที)</span>`;
+    return;
+  }
+
+  listEl.innerHTML=invState.cart.map(entry=>{
+    const discLabel=entry.discountPct>0?` (-${entry.discountPct}%)`:'';
+    return `
+      <span class="inv-tag">
+        <span>${invEscapeHtml(entry.name)}${discLabel} ${entry.finalEchoes.toLocaleString('th-TH')}</span>
+        <button type="button" class="inv-tag-del" aria-label="ลบ ${invEscapeHtml(entry.name)}" onclick="removeInventoryTag(${entry.uid})">×</button>
+      </span>`;
+  }).join('');
+}
+
+function syncFormulaFromCart(){
+  const formulaEl=document.getElementById('invFormulaInput');
+  if(formulaEl){
+    formulaEl.value=invState.cart.length?invState.cart.map(x=>String(x.finalEchoes)).join('+'):'0';
+  }
+  renderInventoryGrid();
+  renderInventoryTags();
+  updateInventoryResult();
+  updateInventoryClearState();
+}
+
+function addInventoryItem(itemId){
+  const item=invState.items.find(x=>x.id===itemId);
+  if(!item)return;
+  const baseEchoes=Math.max(0,Math.round(Number(item.echoes)||0));
+  const pct=invState.discountPct;
+  const finalEchoes=invDiscountedEchoes(baseEchoes,pct);
+  invState.cart.push({
+    uid:++invUidCounter,
+    itemId:item.id,
+    name:item.name,
+    baseEchoes,
+    discountPct:pct,
+    finalEchoes
+  });
+  syncFormulaFromCart();
+}
+
+function removeInventoryItem(itemId){
+  let idx=-1;
+  for(let i=invState.cart.length-1;i>=0;i--){
+    if(invState.cart[i].itemId===itemId&&invState.cart[i].discountPct===invState.discountPct){
+      idx=i;
+      break;
+    }
+  }
+  if(idx===-1){
+    for(let i=invState.cart.length-1;i>=0;i--){
+      if(invState.cart[i].itemId===itemId){
+        idx=i;
+        break;
+      }
+    }
+  }
+  if(idx===-1)return;
+  invState.cart.splice(idx,1);
+  syncFormulaFromCart();
+}
+
+function removeInventoryTag(uid){
+  const idx=invState.cart.findIndex(x=>x.uid===uid);
+  if(idx===-1)return;
+  invState.cart.splice(idx,1);
+  syncFormulaFromCart();
+}
+
+function clearInventoryCart(){
+  invState.cart=[];
+  const ownedEl=document.getElementById('invOwnedInput');
+  if(ownedEl)ownedEl.value='';
+  syncFormulaFromCart();
+}
+
+function getInventoryTotals(){
+  const formulaEl=document.getElementById('invFormulaInput');
+  const ownedEl=document.getElementById('invOwnedInput');
+  const parsed=parseSafeEchoesFormula(formulaEl?formulaEl.value:'0');
+  const ownedEchoes=Math.max(0,Math.floor(Number(ownedEl?ownedEl.value:0)||0));
+  const totalSelectedEchoes=parsed.valid?parsed.total:0;
+  const netEchoes=Math.max(0,totalSelectedEchoes-ownedEchoes);
+  return {
+    valid:parsed.valid,
+    formulaText:(formulaEl?formulaEl.value.trim():'0')||'0',
+    totalSelectedEchoes,
+    ownedEchoes,
+    netEchoes
+  };
+}
+
+function updateInventoryResult(){
+  const errEl=document.getElementById('invFormulaError');
+  const resEl=document.getElementById('invResult');
+  if(!resEl)return;
+
+  const totals=getInventoryTotals();
+  if(errEl){
+    if(!totals.valid){
+      errEl.textContent='รองรับเฉพาะตัวเลขและเครื่องหมาย + หรือ - เท่านั้น';
+      errEl.style.display='block';
+    }else{
+      errEl.style.display='none';
+    }
+  }
+
+  const b=calc(totals.netEchoes,'e');
+  resEl.innerHTML=result(b,totals.netEchoes,'Echoes');
+}
+
+function copyInventorySummary(){
+  const totals=getInventoryTotals();
+  if(!totals.valid)return;
+  const b=calc(totals.netEchoes,'e');
+
+  const lines=['📋 สรุปรายการ ITEM INVENTORY'];
+  if(invState.cart.length>0){
+    let cartSum=0;
+    invState.cart.forEach(entry=>{
+      cartSum+=entry.finalEchoes;
+      const d=entry.discountPct>0?` (-${entry.discountPct}%)`:'';
+      lines.push(`- ${entry.name}${d}: ${entry.finalEchoes.toLocaleString('th-TH')} Echoes`);
+    });
+    if(totals.totalSelectedEchoes!==cartSum){
+      lines.push(`- ปรับแก้สูตรเอง: ${totals.formulaText}`);
+    }
+  }else{
+    lines.push(`- ยอดคำนวณ: ${totals.formulaText}`);
+  }
+  lines.push(`รวม Echoes ที่ต้องใช้: ${totals.totalSelectedEchoes.toLocaleString('th-TH')} Echoes`);
+  if(totals.ownedEchoes>0){
+    lines.push(`หักที่มีอยู่/ส่วนลด: -${totals.ownedEchoes.toLocaleString('th-TH')} Echoes`);
+    lines.push(`ยอดสุทธิที่ต้องเติม: ${totals.netEchoes.toLocaleString('th-TH')} Echoes`);
+  }
+
+  const packs=[];
+  if(b.d)packs.push(`759E × ${b.d}`);
+  if(b.c)packs.push(`335E × ${b.c}`);
+  if(b.b)packs.push(`203E × ${b.b}`);
+  if(b.a)packs.push(`66E × ${b.a}`);
+  if(packs.length)lines.push(`แพ็กที่แนะนำ: ${packs.join(', ')}`);
+  lines.push(`ราคารวม: ${b.price.toLocaleString('th-TH')} บาท (ได้รับ ${b.echoes.toLocaleString('th-TH')} Echoes)`);
+
+  const text=lines.join('\n');
+  const showToast=()=>{
+    const toast=document.getElementById('invCopyToast');
+    if(!toast)return;
+    toast.style.display='inline-block';
+    setTimeout(()=>{if(toast)toast.style.display='none';},1800);
+  };
+
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(showToast).catch(()=>invFallbackCopy(text,showToast));
+  }else{
+    invFallbackCopy(text,showToast);
+  }
+}
+
+function invFallbackCopy(text,done){
+  const ta=document.createElement('textarea');
+  ta.value=text;
+  ta.style.position='fixed';
+  ta.style.opacity='0';
+  document.body.appendChild(ta);
+  ta.select();
+  try{document.execCommand('copy');done();}catch{}
+  document.body.removeChild(ta);
 }
 
 /* ===== Router: เปลี่ยน URL ตามหน้าที่เปิด ===== */

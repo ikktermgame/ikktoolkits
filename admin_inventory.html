@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IKK รับเติมเกม — จัดการคลังไอเทม (Admin)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky:#7EC8E3;
+    --lavender:#C9C2E8;
+    --bubblegum:#FF8FC4;
+    --deepblue:#2E7FC1;
+    --cream:#F5FAFF;
+    --peach:#FFD98E;
+  }
+  body{
+    font-family:'Noto Sans Thai', sans-serif;
+    background-color:var(--cream);
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(126,200,227,0.35) 0, transparent 45%),
+      radial-gradient(circle at 88% 4%, rgba(201,194,232,0.4) 0, transparent 40%),
+      radial-gradient(circle at 90% 92%, rgba(255,217,142,0.25) 0, transparent 40%);
+  }
+  .font-display{ font-family:'Mitr', sans-serif; }
+  @keyframes pop-in {
+    0% { opacity:0; transform: scale(0.92) translateY(8px); }
+    60% { opacity:1; transform: scale(1.02) translateY(-2px); }
+    100% { opacity:1; transform: scale(1) translateY(0); }
+  }
+  .animate-pop { animation: pop-in 0.35s cubic-bezier(.2,.8,.3,1.1) both; }
+  @keyframes shake {
+    10%, 90% { transform: translateX(-1px); }
+    20%, 80% { transform: translateX(2px); }
+    30%, 50%, 70% { transform: translateX(-4px); }
+    40%, 60% { transform: translateX(4px); }
+  }
+  .animate-shake { animation: shake 0.5s; }
+  .spinner {
+    border: 3px solid rgba(255,255,255,0.4);
+    border-top-color: white;
+    border-radius: 50%;
+    width: 18px; height: 18px;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .brand-border{ border: 2.5px solid var(--sky); }
+</style>
+</head>
+<body class="min-h-screen flex justify-center px-4 py-8">
+
+  <!-- PIN GATE MODAL -->
+  <div id="lockOverlay" class="fixed inset-0 bg-slate-900/40 flex items-center justify-center z-50 px-4">
+    <div class="relative bg-white rounded-3xl brand-border p-6 w-full max-w-xs text-center animate-pop">
+      <div class="absolute -top-3 -right-2 bg-[var(--peach)] text-[11px] font-semibold text-slate-800 px-3 py-1 rounded-full rotate-6 shadow-sm">Admin</div>
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[var(--cream)] mb-3">
+        <span class="text-2xl">🛒</span>
+      </div>
+      <h2 id="lockTitle" class="font-display text-lg font-semibold text-[var(--deepblue)] mb-1">ใส่รหัสผ่านแอดมิน</h2>
+      <p id="lockSubtitle" class="text-xs text-slate-500 mb-3">สำหรับจัดการคลังไอเทมร้าน</p>
+      <p id="lockDemoNotice" class="hidden text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">
+        โหมดทดลอง (บันทึกในเครื่อง) · PIN: 1234
+      </p>
+      <form id="pinForm" class="flex flex-col gap-3">
+        <input
+          id="pinInput" type="password" inputmode="numeric" required autofocus
+          placeholder="••••"
+          class="w-full text-center tracking-[0.4em] text-lg rounded-2xl border-2 border-slate-200 focus:border-[var(--sky)] focus:ring-4 focus:ring-[var(--sky)]/20 outline-none px-4 py-3 text-slate-700 placeholder:text-slate-300 placeholder:tracking-normal transition"
+        />
+        <button type="submit"
+          class="rounded-2xl bg-[#d63675] hover:bg-[#be2a64] active:scale-[0.98] text-white font-medium py-3 shadow-[0_4px_0_0_#9e2051] active:shadow-none active:translate-y-1 transition-all">
+          ปลดล็อก
+        </button>
+      </form>
+      <p id="pinError" class="hidden mt-3 text-sm text-rose-600 bg-rose-50 rounded-xl px-3 py-2"></p>
+    </div>
+  </div>
+
+  <!-- DELETE CONFIRM MODAL -->
+  <div id="deleteModal" class="hidden fixed inset-0 bg-slate-900/45 flex items-center justify-center z-50 px-4" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="bg-white rounded-3xl brand-border p-6 w-full max-w-xs text-center animate-pop">
+      <div class="text-3xl mb-2">🗑️</div>
+      <h3 id="deleteModalTitle" class="font-display text-lg font-semibold text-slate-800 mb-1">ยืนยันการลบไอเทม</h3>
+      <p id="deleteModalName" class="text-sm text-slate-600 mb-4"></p>
+      <div class="flex gap-2">
+        <button id="cancelDeleteBtn" type="button" class="flex-1 min-h-[44px] rounded-2xl border-2 border-slate-200 text-slate-700 font-medium hover:bg-slate-50 transition">
+          ยกเลิก
+        </button>
+        <button id="confirmDeleteBtn" type="button" class="flex-1 min-h-[44px] rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-medium transition">
+          ยืนยันลบ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pageContent" class="w-full max-w-3xl" style="visibility:hidden;">
+
+    <header class="relative text-center mb-6 pt-2">
+      <div class="relative inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white brand-border shadow-sm mb-3">
+        <span class="text-2xl">🛒</span>
+      </div>
+      <h1 class="font-display text-2xl font-semibold text-[var(--deepblue)]">จัดการคลังไอเทม (Item Inventory)</h1>
+      <p class="text-sm text-slate-600 mt-1">เพิ่ม / แก้ไข / ซ่อนรายการไอเทมสำหรับหน้าคำนวณ</p>
+
+      <div id="demoBanner" class="hidden mt-3 inline-flex items-center gap-2 bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold px-3.5 py-1.5 rounded-full">
+        <span>🧪 โหมดทดลอง (บันทึกในเครื่อง)</span>
+      </div>
+
+      <nav class="flex flex-wrap items-center justify-center gap-3 mt-3 text-xs">
+        <a href="admin.html" class="px-3 py-1.5 rounded-xl bg-white border border-[var(--sky)] text-[var(--deepblue)] font-medium hover:bg-sky-50 transition">🎟️ หน้าสร้างโค้ด</a>
+        <a href="admin_gacha.html" class="px-3 py-1.5 rounded-xl bg-white border border-[var(--sky)] text-[var(--deepblue)] font-medium hover:bg-sky-50 transition">🎰 หน้ากาชาปอง</a>
+        <a id="customerViewLink" href="inventory" class="px-3 py-1.5 rounded-xl bg-[#25224b] text-white font-medium hover:opacity-90 transition">👀 ดูหน้าเว็บลูกค้า</a>
+      </nav>
+    </header>
+
+    <!-- Add / Edit Form -->
+    <section class="relative bg-white rounded-3xl brand-border p-5 sm:p-6 shadow-[0_6px_0_0_rgba(126,200,227,0.25)] mb-6">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <h2 id="formHeading" class="font-display text-lg font-semibold text-[var(--deepblue)]">เพิ่มไอเทมใหม่</h2>
+        <button id="cancelEditBtn" type="button" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl hover:bg-rose-100 transition">
+          ยกเลิกการแก้ไข
+        </button>
+      </div>
+
+      <form id="itemForm" class="flex flex-col gap-4">
+        <input id="editingItemId" type="hidden" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="itemCategory" class="block text-sm font-medium text-slate-700 mb-1.5">1. หมวดหมู่</label>
+            <select id="itemCategory" required
+              class="w-full min-h-[46px] rounded-2xl border-2 border-slate-200 focus:border-[var(--sky)] focus:ring-4 focus:ring-[var(--sky)]/20 outline-none px-4 py-2.5 text-slate-700 bg-white transition">
+              <option value="SKIN">SKIN</option>
+              <option value="ACCESSORIES">ACCESSORIES</option>
+              <option value="PET">PET</option>
+              <option value="ROOM">ROOM</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="itemName" class="block text-sm font-medium text-slate-700 mb-1.5">2. ชื่อไอเทม</label>
+            <input id="itemName" type="text" required maxlength="80" placeholder="เช่น สกินระดับ S / ประดับตัวละคร"
+              class="w-full min-h-[46px] rounded-2xl border-2 border-slate-200 focus:border-[var(--sky)] focus:ring-4 focus:ring-[var(--sky)]/20 outline-none px-4 py-2.5 text-slate-700 placeholder:text-slate-400 transition" />
+          </div>
+        </div>
+
+        <div>
+          <label for="itemEchoes" class="block text-sm font-medium text-slate-700 mb-1.5">3. ราคาเต็ม (Echoes)</label>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <input id="itemEchoes" type="number" min="0" step="1" required placeholder="เช่น 2888"
+              class="w-full sm:w-56 min-h-[46px] rounded-2xl border-2 border-slate-200 focus:border-[var(--sky)] focus:ring-4 focus:ring-[var(--sky)]/20 outline-none px-4 py-2.5 text-slate-700 placeholder:text-slate-400 transition" />
+            <div class="flex-1 rounded-2xl bg-sky-50 border border-sky-200 px-4 py-2.5 text-sm text-slate-700">
+              ราคาบาทคำนวณอัตโนมัติ: <strong id="bahtPreview" class="text-[var(--deepblue)]">0 บาท</strong>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <span class="block text-sm font-medium text-slate-700 mb-2">4. รูปภาพไอเทม</span>
+          <div class="flex gap-2 mb-3">
+            <button id="imgTabPreset" type="button" class="flex-1 min-h-[44px] rounded-2xl border-2 border-[var(--sky)] bg-sky-50 text-[var(--deepblue)] font-semibold text-sm transition">
+              เลือกกรอบกลาง (Preset)
+            </button>
+            <button id="imgTabUpload" type="button" class="flex-1 min-h-[44px] rounded-2xl border-2 border-slate-200 bg-white text-slate-600 font-semibold text-sm transition">
+              อัปโหลดรูปจากเครื่อง
+            </button>
+          </div>
+
+          <!-- Preset Selector -->
+          <div id="presetPanel" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+
+          <!-- Upload Selector -->
+          <div id="uploadPanel" class="hidden rounded-2xl border-2 border-dashed border-sky-300 bg-sky-50/50 p-4">
+            <div class="flex flex-col sm:flex-row items-center gap-4">
+              <div class="w-24 h-24 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                <img id="uploadPreviewImg" src="" alt="พรีวิวรูปที่อัปโหลด" class="hidden w-full h-full object-contain" />
+                <span id="uploadPlaceholder" class="text-xs text-slate-400 text-center px-2">ยังไม่มีรูป</span>
+              </div>
+              <div class="flex-1 w-full">
+                <label for="itemImageFile" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  เลือกไฟล์รูป (ย่อสูงสุด 220×220px และบีบอัดอัตโนมัติไม่เกิน 38,000 ตัวอักษร)
+                </label>
+                <input id="itemImageFile" type="file" accept="image/*"
+                  class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-white file:text-[var(--deepblue)] file:border file:border-sky-300 hover:file:bg-sky-50 cursor-pointer" />
+                <p id="uploadMeta" class="mt-1.5 text-xs text-slate-500"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="saveItemBtn" type="submit"
+          class="mt-1 flex items-center justify-center gap-2 min-h-[48px] rounded-2xl bg-[#d63675] hover:bg-[#be2a64] active:scale-[0.99] text-white font-semibold py-3 shadow-[0_4px_0_0_#9e2051] active:shadow-none active:translate-y-1 transition-all">
+          <span id="saveBtnLabel">บันทึกไอเทม</span>
+          <span id="saveBtnSpinner" class="spinner hidden"></span>
+        </button>
+      </form>
+
+      <p id="formMessage" class="hidden mt-3 text-sm rounded-xl px-3.5 py-2.5"></p>
+    </section>
+
+    <!-- Inventory List -->
+    <section class="bg-white rounded-3xl brand-border p-5 sm:p-6 shadow-[0_6px_0_0_rgba(126,200,227,0.25)]">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <h2 class="font-display text-lg font-semibold text-[var(--deepblue)]">
+          รายการไอเทมทั้งหมด (<span id="itemCount">0</span>)
+        </h2>
+        <div id="filterBar" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div id="itemsList" class="flex flex-col gap-3"></div>
+    </section>
+
+  </div>
+
+<script>
+  const INVENTORY_API_URL = '';
+  const DEMO_STORAGE_KEY = 'ikk_inventory_demo_items';
+  const TOKEN_KEY = 'ikk_inv_admin_token';
+  const TOKEN_EXPIRY_KEY = 'ikk_inv_admin_token_expiry';
+  const REQUEST_TIMEOUT_MS = 15000;
+  const IS_DEMO_MODE = !INVENTORY_API_URL;
+  const CATEGORIES = ['ALL', 'SKIN', 'ACCESSORIES', 'PET', 'ROOM'];
+
+  function makeSvgDataUri(bg, border, emoji, label) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect x="6" y="6" width="168" height="168" rx="24" fill="${bg}" stroke="${border}" stroke-width="6"/><text x="90" y="92" font-size="60" text-anchor="middle" dominant-baseline="middle">${emoji}</text><text x="90" y="148" font-family="sans-serif" font-size="16" font-weight="700" fill="#25224b" text-anchor="middle">${label}</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  // เปลี่ยนเป็นไฟล์ .png จริงในอนาคตได้ทันทีที่ field src ของ preset นี้
+  const INVENTORY_PRESETS = {
+    skin_s: { label: 'สกิน S', category: 'SKIN', src: 'Skin_S.png' },
+    skin_a: { label: 'สกิน A', category: 'SKIN', src: 'Skin_A.png' },
+    acc_s:  { label: 'ประดับ S', category: 'ACCESSORIES', src: 'Acc_S.png' },
+    acc_a:  { label: 'ประดับ A', category: 'ACCESSORIES', src: 'Acc_A.png' },
+    pet:    { label: 'สัตว์เลี้ยง', category: 'PET', src: makeSvgDataUri('#fff4d6', '#ff9f24', '🐾', 'PET') },
+    room:   { label: 'ของแต่งห้อง', category: 'ROOM', src: makeSvgDataUri('#eef8ff', '#74cce2', '🛋️', 'ROOM') }
+  };
+
+  const DEFAULT_DEMO_ITEMS = [
+    { id: 'demo-skin-s', category: 'SKIN', name: 'สกิน S', echoes: 2888, imageType: 'preset', imageValue: 'skin_s', active: true, sortOrder: 1 },
+    { id: 'demo-skin-a', category: 'SKIN', name: 'สกิน A', echoes: 1388, imageType: 'preset', imageValue: 'skin_a', active: true, sortOrder: 2 },
+    { id: 'demo-acc-s', category: 'ACCESSORIES', name: 'ประดับ S', echoes: 1888, imageType: 'preset', imageValue: 'acc_s', active: true, sortOrder: 3 },
+    { id: 'demo-acc-a', category: 'ACCESSORIES', name: 'ประดับ A', echoes: 1068, imageType: 'preset', imageValue: 'acc_a', active: true, sortOrder: 4 },
+    { id: 'demo-pet-1', category: 'PET', name: 'สัตว์เลี้ยงน่ารัก', echoes: 888, imageType: 'preset', imageValue: 'pet', active: true, sortOrder: 5 },
+    { id: 'demo-room-1', category: 'ROOM', name: 'เฟอร์นิเจอร์ห้องธีมหรู', echoes: 1288, imageType: 'preset', imageValue: 'room', active: true, sortOrder: 6 }
+  ];
+
+  // ใช้สูตรคำนวณราคาเดียวกับ index.html
+  function p759(n){ return n >= 30 ? 283 : n >= 20 ? 285 : n >= 10 ? 287 : 290; }
+
+  function calc(target){
+    target = Math.max(0, Math.floor(Number(target) || 0));
+    if (target === 0) return { a: 0, b: 0, c: 0, d: 0, price: 0, echoes: 0 };
+    const packs = [
+      { v: 66, e: 66, c: 30, key: 'a' },
+      { v: 203, e: 203, c: 90, key: 'b' },
+      { v: 335, e: 335, c: 145, key: 'c' }
+    ];
+    const dValue = 759;
+    const maxSmall = 335;
+    const limit = target + maxSmall - 1;
+    const dp = Array(limit + 1).fill(null);
+    dp[0] = { cost: 0, echoes: 0, a: 0, b: 0, c: 0 };
+
+    for (let amount = 1; amount <= limit; amount++) {
+      let best = null;
+      for (const pack of packs) {
+        const prev = amount - pack.v;
+        if (prev < 0 || !dp[prev]) continue;
+        const candidate = {
+          cost: dp[prev].cost + pack.c,
+          echoes: dp[prev].echoes + pack.e,
+          a: dp[prev].a,
+          b: dp[prev].b,
+          c: dp[prev].c
+        };
+        candidate[pack.key]++;
+        if (!best || candidate.cost < best.cost || (candidate.cost === best.cost && candidate.echoes > best.echoes)) {
+          best = candidate;
+        }
+      }
+      dp[amount] = best;
+    }
+
+    let best = null;
+    const maxD = Math.ceil(target / dValue);
+    for (let d = 0; d <= maxD; d++) {
+      const remaining = Math.max(0, target - d * dValue);
+      const end = Math.min(limit, remaining + maxSmall - 1);
+      for (let amount = remaining; amount <= end; amount++) {
+        const small = dp[amount];
+        if (!small) continue;
+        const candidate = {
+          a: small.a, b: small.b, c: small.c, d,
+          price: small.cost + d * p759(d),
+          echoes: small.echoes + d * 759
+        };
+        if (!best || candidate.price < best.price || (candidate.price === best.price && candidate.echoes > best.echoes)) {
+          best = candidate;
+        }
+      }
+    }
+    return best || { a: 0, b: 0, c: 0, d: 0, price: 0, echoes: 0 };
+  }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function resolveItemImageSrc(item){
+    if (item.imageType === 'upload' && item.imageValue && item.imageValue.indexOf('data:image/') === 0) {
+      return item.imageValue;
+    }
+    const preset = INVENTORY_PRESETS[item.imageValue] || INVENTORY_PRESETS.skin_s;
+    return preset.src;
+  }
+
+  // ---------- Storage & API helpers ----------
+  function readDemoItems(){
+    try {
+      const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    const seeded = DEFAULT_DEMO_ITEMS.map(x => Object.assign({}, x));
+    localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(seeded));
+    return seeded;
+  }
+
+  function writeDemoItems(items){
+    localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(items));
+  }
+
+  async function postAction(payload){
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const res = await fetch(INVENTORY_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+        cache: 'no-store'
+      });
+      clearTimeout(timeoutId);
+      return await res.json();
+    } catch (err) {
+      clearTimeout(timeoutId);
+      throw new Error(err.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK_ERROR');
+    }
+  }
+
+  async function postActionWithRetry(payload, retries = 1){
+    try {
+      return await postAction(payload);
+    } catch (err) {
+      if (retries > 0 && (err.message === 'TIMEOUT' || err.message === 'NETWORK_ERROR')) {
+        return await postActionWithRetry(payload, retries - 1);
+      }
+      throw err;
+    }
+  }
+
+  function getStoredToken(){
+    const token = localStorage.getItem(TOKEN_KEY);
+    const expiry = Number(localStorage.getItem(TOKEN_EXPIRY_KEY));
+    if (!token || !expiry || Date.now() > expiry) return null;
+    return token;
+  }
+
+  function storeToken(token, expiresAt){
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(TOKEN_EXPIRY_KEY, String(expiresAt));
+  }
+
+  function clearStoredToken(){
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_EXPIRY_KEY);
+  }
+
+  async function postAdminAction(payload){
+    const token = getStoredToken();
+    if (token) payload.token = token;
+    return postActionWithRetry(payload);
+  }
+
+  // ---------- PIN Gate ----------
+  const lockOverlay = document.getElementById('lockOverlay');
+  const pageContent = document.getElementById('pageContent');
+  const lockTitle = document.getElementById('lockTitle');
+  const lockSubtitle = document.getElementById('lockSubtitle');
+  const lockDemoNotice = document.getElementById('lockDemoNotice');
+  const demoBanner = document.getElementById('demoBanner');
+  const pinForm = document.getElementById('pinForm');
+  const pinInput = document.getElementById('pinInput');
+  const pinError = document.getElementById('pinError');
+  let isUnlocked = false;
+
+  if (IS_DEMO_MODE) {
+    lockDemoNotice.classList.remove('hidden');
+    demoBanner.classList.remove('hidden');
+  }
+
+  if (location.protocol.indexOf('http') !== 0) {
+    document.getElementById('customerViewLink').setAttribute('href', 'index.html');
+  }
+
+  function unlockUI(){
+    if (isUnlocked) return;
+    isUnlocked = true;
+    lockOverlay.remove();
+    pageContent.style.visibility = 'visible';
+    loadItems();
+  }
+
+  function showPinError(msg){
+    pinError.textContent = msg;
+    pinError.classList.remove('hidden');
+    const modal = lockOverlay.querySelector('div');
+    modal.classList.remove('animate-shake');
+    void modal.offsetWidth;
+    modal.classList.add('animate-shake');
+  }
+
+  async function tryUnlockWithStoredToken(){
+    if (IS_DEMO_MODE) return;
+    const token = getStoredToken();
+    if (!token) return;
+
+    lockTitle.textContent = 'กำลังเข้าสู่ระบบ...';
+    lockSubtitle.textContent = 'กำลังตรวจสอบเซสชันเดิม';
+    pinForm.classList.add('hidden');
+    try {
+      const data = await postActionWithRetry({ action: 'verify_token', token });
+      if (data.status === 'success') {
+        unlockUI();
+        return;
+      }
+      clearStoredToken();
+    } catch {}
+    lockTitle.textContent = 'ใส่รหัสผ่านแอดมิน';
+    lockSubtitle.textContent = 'สำหรับจัดการคลังไอเทมร้าน';
+    pinForm.classList.remove('hidden');
+  }
+
+  tryUnlockWithStoredToken();
+
+  pinForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    pinError.classList.add('hidden');
+    const enteredPin = pinInput.value.trim();
+    if (!enteredPin) return;
+
+    if (IS_DEMO_MODE) {
+      if (enteredPin === '1234') {
+        unlockUI();
+      } else {
+        pinInput.value = '';
+        pinInput.focus();
+        showPinError('รหัสผ่านโหมดทดลองคือ 1234');
+      }
+      return;
+    }
+
+    const submitBtn = pinForm.querySelector('button');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'กำลังตรวจสอบ...';
+    try {
+      const data = await postActionWithRetry({ action: 'verify_admin', pin: enteredPin });
+      if (data.status === 'success') {
+        storeToken(data.token, data.expiresAt);
+        unlockUI();
+      } else {
+        pinInput.value = '';
+        pinInput.focus();
+        showPinError('รหัสผ่านไม่ถูกต้อง ลองอีกครั้งนะ');
+      }
+    } catch (err) {
+      showPinError(
+        err.message === 'TIMEOUT' || err.message === 'NETWORK_ERROR'
+          ? 'สัญญาณอินเทอร์เน็ตขัดข้อง กรุณาลองใหม่'
+          : 'เกิดข้อผิดพลาดในการเชื่อมต่อ'
+      );
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'ปลดล็อก';
+    }
+  });
+
+  // ---------- Form & Image Handling ----------
+  let items = [];
+  let activeFilter = 'ALL';
+  let imageTab = 'preset';
+  let selectedPreset = 'skin_s';
+  let uploadedDataUrl = '';
+  let pendingDeleteId = null;
+
+  const editingItemIdInput = document.getElementById('editingItemId');
+  const formHeading = document.getElementById('formHeading');
+  const cancelEditBtn = document.getElementById('cancelEditBtn');
+  const itemCategory = document.getElementById('itemCategory');
+  const itemName = document.getElementById('itemName');
+  const itemEchoes = document.getElementById('itemEchoes');
+  const bahtPreview = document.getElementById('bahtPreview');
+  const imgTabPreset = document.getElementById('imgTabPreset');
+  const imgTabUpload = document.getElementById('imgTabUpload');
+  const presetPanel = document.getElementById('presetPanel');
+  const uploadPanel = document.getElementById('uploadPanel');
+  const itemImageFile = document.getElementById('itemImageFile');
+  const uploadPreviewImg = document.getElementById('uploadPreviewImg');
+  const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+  const uploadMeta = document.getElementById('uploadMeta');
+  const saveItemBtn = document.getElementById('saveItemBtn');
+  const saveBtnLabel = document.getElementById('saveBtnLabel');
+  const saveBtnSpinner = document.getElementById('saveBtnSpinner');
+  const formMessage = document.getElementById('formMessage');
+  const deleteModal = document.getElementById('deleteModal');
+  const deleteModalName = document.getElementById('deleteModalName');
+
+  function showFormMessage(text, isError){
+    formMessage.textContent = text;
+    formMessage.className = 'mt-3 text-sm rounded-xl px-3.5 py-2.5 ' + (
+      isError ? 'text-rose-700 bg-rose-50 border border-rose-200' : 'text-emerald-800 bg-emerald-50 border border-emerald-200'
+    );
+  }
+
+  function updateBahtPreview(){
+    const echoes = Math.max(0, Math.floor(Number(itemEchoes.value) || 0));
+    const price = calc(echoes).price;
+    bahtPreview.textContent = `${price.toLocaleString('th-TH')} บาท`;
+  }
+  itemEchoes.addEventListener('input', updateBahtPreview);
+
+  function setImageTab(tab){
+    imageTab = tab;
+    const isPreset = tab === 'preset';
+    presetPanel.classList.toggle('hidden', !isPreset);
+    uploadPanel.classList.toggle('hidden', isPreset);
+
+    imgTabPreset.className = isPreset
+      ? 'flex-1 min-h-[44px] rounded-2xl border-2 border-[var(--sky)] bg-sky-50 text-[var(--deepblue)] font-semibold text-sm transition'
+      : 'flex-1 min-h-[44px] rounded-2xl border-2 border-slate-200 bg-white text-slate-600 font-semibold text-sm transition';
+    imgTabUpload.className = !isPreset
+      ? 'flex-1 min-h-[44px] rounded-2xl border-2 border-[var(--sky)] bg-sky-50 text-[var(--deepblue)] font-semibold text-sm transition'
+      : 'flex-1 min-h-[44px] rounded-2xl border-2 border-slate-200 bg-white text-slate-600 font-semibold text-sm transition';
+  }
+
+  imgTabPreset.addEventListener('click', () => setImageTab('preset'));
+  imgTabUpload.addEventListener('click', () => setImageTab('upload'));
+
+  function renderPresetOptions(){
+    presetPanel.innerHTML = Object.keys(INVENTORY_PRESETS).map(key => {
+      const p = INVENTORY_PRESETS[key];
+      const active = selectedPreset === key;
+      return `
+        <button type="button" data-preset="${key}"
+          class="flex items-center gap-2.5 p-2.5 rounded-2xl border-2 text-left transition ${
+            active
+              ? 'border-[#d63675] bg-pink-50/70 shadow-sm'
+              : 'border-slate-200 bg-white hover:border-[var(--sky)]'
+          }">
+          <img src="${p.src}" alt="${escapeHtml(p.label)}" class="w-12 h-12 rounded-xl object-contain bg-slate-50 border border-slate-100 shrink-0" />
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(p.label)}</div>
+            <div class="text-[11px] text-slate-500">${p.category}</div>
+          </div>
+        </button>`;
+    }).join('');
+
+    presetPanel.querySelectorAll('button[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedPreset = btn.getAttribute('data-preset');
+        renderPresetOptions();
+      });
+    });
+  }
+  renderPresetOptions();
+
+  function setUploadedPreview(dataUrl){
+    uploadedDataUrl = dataUrl || '';
+    if (uploadedDataUrl) {
+      uploadPreviewImg.src = uploadedDataUrl;
+      uploadPreviewImg.classList.remove('hidden');
+      uploadPlaceholder.classList.add('hidden');
+      uploadMeta.textContent = `ขนาดข้อมูลพร้อมบันทึก: ${uploadedDataUrl.length.toLocaleString('th-TH')} / 38,000 ตัวอักษร`;
+    } else {
+      uploadPreviewImg.src = '';
+      uploadPreviewImg.classList.add('hidden');
+      uploadPlaceholder.classList.remove('hidden');
+      uploadMeta.textContent = '';
+    }
+  }
+
+  async function compressImageFile(file){
+    const imgUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
+        el.src = imgUrl;
+      });
+
+      const MAX_LIMIT = 38000;
+      const scales = [1, 0.82, 0.66, 0.52];
+      const qualities = [0.85, 0.72, 0.58, 0.45, 0.34, 0.24];
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+
+      for (const scale of scales) {
+        const maxSide = Math.round(220 * scale);
+        const ratio = Math.min(maxSide / img.width, maxSide / img.height, 1);
+        canvas.width = Math.max(1, Math.round(img.width * ratio));
+        canvas.height = Math.max(1, Math.round(img.height * ratio));
+
+        for (const mime of ['image/webp', 'image/jpeg']) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (mime === 'image/jpeg') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          for (const q of qualities) {
+            const dataUrl = canvas.toDataURL(mime, q);
+            if (dataUrl.indexOf(`data:${mime}`) === 0 && dataUrl.length <= MAX_LIMIT) {
+              return dataUrl;
+            }
+          }
+        }
+      }
+      throw new Error('รูปภาพมีรายละเอียดสูงเกิน 38,000 ตัวอักษร กรุณาเลือกรูปขนาดเล็กลง');
+    } finally {
+      URL.revokeObjectURL(imgUrl);
+    }
+  }
+
+  itemImageFile.addEventListener('change', async () => {
+    const file = itemImageFile.files && itemImageFile.files[0];
+    if (!file) return;
+    uploadMeta.textContent = 'กำลังย่อและบีบอัดรูป...';
+    try {
+      const compressed = await compressImageFile(file);
+      setUploadedPreview(compressed);
+    } catch (err) {
+      setUploadedPreview('');
+      uploadMeta.textContent = err.message || 'บีบอัดรูปไม่สำเร็จ';
+    }
+  });
+
+  function resetForm(){
+    editingItemIdInput.value = '';
+    formHeading.textContent = 'เพิ่มไอเทมใหม่';
+    saveBtnLabel.textContent = 'บันทึกไอเทม';
+    cancelEditBtn.classList.add('hidden');
+    itemCategory.value = 'SKIN';
+    itemName.value = '';
+    itemEchoes.value = '';
+    updateBahtPreview();
+    selectedPreset = 'skin_s';
+    renderPresetOptions();
+    itemImageFile.value = '';
+    setUploadedPreview('');
+    setImageTab('preset');
+  }
+
+  cancelEditBtn.addEventListener('click', () => {
+    resetForm();
+    formMessage.classList.add('hidden');
+  });
+
+  function startEditItem(id){
+    const item = items.find(x => x.id === id);
+    if (!item) return;
+    editingItemIdInput.value = item.id;
+    formHeading.textContent = 'แก้ไขไอเทม: ' + item.name;
+    saveBtnLabel.textContent = 'บันทึกการแก้ไข';
+    cancelEditBtn.classList.remove('hidden');
+    itemCategory.value = item.category;
+    itemName.value = item.name;
+    itemEchoes.value = item.echoes;
+    updateBahtPreview();
+    if (item.imageType === 'upload' && item.imageValue) {
+      setUploadedPreview(item.imageValue);
+      setImageTab('upload');
+    } else {
+      selectedPreset = INVENTORY_PRESETS[item.imageValue] ? item.imageValue : 'skin_s';
+      renderPresetOptions();
+      setUploadedPreview('');
+      setImageTab('preset');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ---------- CRUD Operations ----------
+  async function loadItems(){
+    if (IS_DEMO_MODE) {
+      items = readDemoItems();
+      renderFilterBar();
+      renderItemsList();
+      return;
+    }
+    try {
+      const data = await postActionWithRetry({ action: 'list_items' });
+      if (data.status === 'success' && Array.isArray(data.items)) {
+        items = data.items;
+        renderFilterBar();
+        renderItemsList();
+      } else {
+        showFormMessage(data.message || 'โหลดข้อมูลไอเทมไม่สำเร็จ', true);
+      }
+    } catch {
+      showFormMessage('ไม่สามารถเชื่อมต่อ Google Apps Script เพื่อโหลดข้อมูลได้', true);
+    }
+  }
+
+  let isMutating = false;
+
+  function invalidateInventoryCache(){
+    try { localStorage.removeItem('ikk_inventory_cache'); } catch {}
+  }
+
+  function handleSessionErrorIfNeeded(data){
+    if (data && data.message && (data.message.indexOf('เซสชัน') !== -1 || data.message.indexOf('รหัสแอดมิน') !== -1)) {
+      clearStoredToken();
+      setTimeout(() => window.location.reload(), 1200);
+      return true;
+    }
+    return false;
+  }
+
+  document.getElementById('itemForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (isMutating) return;
+    formMessage.classList.add('hidden');
+
+    const name = itemName.value.trim();
+    const category = itemCategory.value;
+    const echoes = Math.max(0, Math.round(Number(itemEchoes.value) || 0));
+
+    if (!name) {
+      showFormMessage('กรุณากรอกชื่อไอเทม', true);
+      return;
+    }
+    if (imageTab === 'upload' && !uploadedDataUrl) {
+      showFormMessage('กรุณาอัปโหลดรูปภาพ หรือสลับไปเลือกกรอบกลาง (Preset)', true);
+      return;
+    }
+
+    const existingId = editingItemIdInput.value.trim();
+    const existingItem = existingId ? items.find(x => x.id === existingId) : null;
+    const maxSortOrder = items.reduce((m, x) => Math.max(m, Number(x.sortOrder) || 0), 0);
+    const payloadItem = {
+      id: existingId || ('itm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+      category,
+      name,
+      echoes,
+      imageType: imageTab === 'upload' ? 'upload' : 'preset',
+      imageValue: imageTab === 'upload' ? uploadedDataUrl : selectedPreset,
+      active: existingItem ? existingItem.active !== false : true,
+      sortOrder: existingItem && existingItem.sortOrder ? existingItem.sortOrder : (IS_DEMO_MODE ? (maxSortOrder + 1) : null)
+    };
+
+    if (IS_DEMO_MODE) {
+      const list = readDemoItems();
+      const idx = list.findIndex(x => x.id === payloadItem.id);
+      if (idx >= 0) list[idx] = payloadItem;
+      else list.push(payloadItem);
+      writeDemoItems(list);
+      invalidateInventoryCache();
+      items = list;
+      renderFilterBar();
+      renderItemsList();
+      resetForm();
+      showFormMessage(existingId ? 'บันทึกการแก้ไขในโหมดทดลองเรียบร้อย' : 'เพิ่มไอเทมใหม่ในโหมดทดลองเรียบร้อย', false);
+      return;
+    }
+
+    isMutating = true;
+    saveItemBtn.disabled = true;
+    saveBtnLabel.textContent = 'กำลังบันทึก...';
+    saveBtnSpinner.classList.remove('hidden');
+
+    try {
+      const data = await postAdminAction({ action: 'upsert_item', item: payloadItem });
+      if (data.status !== 'success') {
+        showFormMessage(data.message || 'บันทึกไม่สำเร็จ', true);
+        handleSessionErrorIfNeeded(data);
+        return;
+      }
+      invalidateInventoryCache();
+      await loadItems();
+      resetForm();
+      showFormMessage(existingId ? 'บันทึกการแก้ไขเรียบร้อย' : 'เพิ่มไอเทมใหม่เรียบร้อย', false);
+    } catch {
+      showFormMessage('เชื่อมต่อ Web App ไม่สำเร็จ กรุณาลองใหม่', true);
+    } finally {
+      isMutating = false;
+      saveItemBtn.disabled = false;
+      saveBtnLabel.textContent = editingItemIdInput.value ? 'บันทึกการแก้ไข' : 'บันทึกไอเทม';
+      saveBtnSpinner.classList.add('hidden');
+    }
+  });
+
+  async function toggleItemActive(id, triggerBtn){
+    if (isMutating) return;
+    const target = items.find(x => x.id === id);
+    if (!target) return;
+    const nextActive = !(target.active !== false);
+
+    if (IS_DEMO_MODE) {
+      const list = readDemoItems().map(x => x.id === id ? Object.assign({}, x, { active: nextActive }) : x);
+      writeDemoItems(list);
+      invalidateInventoryCache();
+      items = list;
+      renderItemsList();
+      return;
+    }
+
+    isMutating = true;
+    if (triggerBtn) triggerBtn.disabled = true;
+    try {
+      const data = await postAdminAction({ action: 'toggle_item', id, active: nextActive });
+      if (data.status === 'success') {
+        invalidateInventoryCache();
+        await loadItems();
+      } else {
+        showFormMessage(data.message || 'เปลี่ยนสถานะไม่สำเร็จ', true);
+        handleSessionErrorIfNeeded(data);
+      }
+    } catch {
+      showFormMessage('เชื่อมต่อ Web App ไม่สำเร็จ', true);
+    } finally {
+      isMutating = false;
+      if (triggerBtn) triggerBtn.disabled = false;
+    }
+  }
+
+  function requestDeleteItem(id){
+    if (isMutating) return;
+    const target = items.find(x => x.id === id);
+    if (!target) return;
+    pendingDeleteId = id;
+    deleteModalName.textContent = `ต้องการลบ "${target.name}" ออกจากคลังใช่หรือไม่?`;
+    deleteModal.classList.remove('hidden');
+  }
+
+  document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+    if (isMutating) return;
+    pendingDeleteId = null;
+    deleteModal.classList.add('hidden');
+  });
+
+  const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+  confirmDeleteBtn.addEventListener('click', async () => {
+    if (isMutating || !pendingDeleteId) return;
+    const idToDelete = pendingDeleteId;
+    pendingDeleteId = null;
+
+    if (IS_DEMO_MODE) {
+      deleteModal.classList.add('hidden');
+      const list = readDemoItems().filter(x => x.id !== idToDelete);
+      writeDemoItems(list);
+      invalidateInventoryCache();
+      items = list;
+      if (editingItemIdInput.value === idToDelete) resetForm();
+      renderFilterBar();
+      renderItemsList();
+      showFormMessage('ลบไอเทมเรียบร้อยแล้ว', false);
+      return;
+    }
+
+    isMutating = true;
+    confirmDeleteBtn.disabled = true;
+    confirmDeleteBtn.textContent = 'กำลังลบ...';
+    try {
+      const data = await postAdminAction({ action: 'delete_item', id: idToDelete });
+      deleteModal.classList.add('hidden');
+      if (data.status === 'success') {
+        invalidateInventoryCache();
+        if (editingItemIdInput.value === idToDelete) resetForm();
+        await loadItems();
+        showFormMessage('ลบไอเทมเรียบร้อยแล้ว', false);
+      } else {
+        showFormMessage(data.message || 'ลบไม่สำเร็จ', true);
+        handleSessionErrorIfNeeded(data);
+      }
+    } catch {
+      deleteModal.classList.add('hidden');
+      showFormMessage('เชื่อมต่อ Web App ไม่สำเร็จ', true);
+    } finally {
+      isMutating = false;
+      confirmDeleteBtn.disabled = false;
+      confirmDeleteBtn.textContent = 'ยืนยันลบ';
+    }
+  });
+
+  function renderFilterBar(){
+    const bar = document.getElementById('filterBar');
+    bar.innerHTML = CATEGORIES.map(cat => {
+      const label = cat === 'ALL' ? 'ทั้งหมด' : cat;
+      const active = activeFilter === cat;
+      return `<button type="button" data-filter="${cat}" class="min-h-[36px] px-3 py-1 rounded-xl text-xs font-semibold border transition ${
+        active
+          ? 'bg-[var(--deepblue)] border-[var(--deepblue)] text-white'
+          : 'bg-white border-slate-200 text-slate-600 hover:border-[var(--sky)]'
+      }">${label}</button>`;
+    }).join('');
+
+    bar.querySelectorAll('button[data-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.getAttribute('data-filter');
+        renderFilterBar();
+        renderItemsList();
+      });
+    });
+  }
+
+  function renderItemsList(){
+    const filtered = activeFilter === 'ALL' ? items : items.filter(x => x.category === activeFilter);
+    document.getElementById('itemCount').textContent = filtered.length;
+    const container = document.getElementById('itemsList');
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="text-center py-8 text-sm text-slate-500 bg-slate-50 rounded-2xl border border-slate-200">ยังไม่มีไอเทมในหมวดนี้</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(item => {
+      const isActive = item.active !== false;
+      const price = calc(item.echoes).price;
+      const src = resolveItemImageSrc(item);
+      return `
+        <article class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl border-2 ${isActive ? 'border-sky-200 bg-sky-50/30' : 'border-slate-200 bg-slate-50 opacity-80'}">
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${src}" alt="${escapeHtml(item.name)}" class="w-16 h-16 rounded-2xl object-contain bg-white border border-slate-200 shrink-0" />
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-sky-200 text-[var(--deepblue)]">${escapeHtml(item.category)}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">
+                  ${isActive ? 'เปิดขาย' : 'ซ่อนอยู่'}
+                </span>
+              </div>
+              <h3 class="font-semibold text-slate-800 truncate">${escapeHtml(item.name)}</h3>
+              <p class="text-xs text-slate-600">
+                <strong class="text-[var(--deepblue)]">${Number(item.echoes).toLocaleString('th-TH')} Echoes</strong>
+                · ~${price.toLocaleString('th-TH')} บาท
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}"
+              class="min-h-[40px] px-3 py-1.5 rounded-xl border border-sky-300 bg-white text-[var(--deepblue)] text-xs font-semibold hover:bg-sky-50 transition">
+              แก้ไข
+            </button>
+            <button type="button" data-action="toggle" data-id="${escapeHtml(item.id)}"
+              class="min-h-[40px] px-3 py-1.5 rounded-xl border ${isActive ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'} text-xs font-semibold transition">
+              ${isActive ? 'ซ่อนขาย' : 'เปิดขาย'}
+            </button>
+            <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}"
+              class="min-h-[40px] px-3 py-1.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100 transition">
+              ลบ
+            </button>
+          </div>
+        </article>`;
+    }).join('');
+
+    container.querySelectorAll('button[data-action]').forEach(btn => {
+      const id = btn.getAttribute('data-id');
+      const action = btn.getAttribute('data-action');
+      btn.addEventListener('click', () => {
+        if (action === 'edit') startEditItem(id);
+        else if (action === 'toggle') toggleItemActive(id, btn);
+        else if (action === 'delete') requestDeleteItem(id);
+      });
+    });
+  }
+</script>
+</body>
+</html>
