@@ -22,9 +22,12 @@
 <link rel="icon" type="image/png" href="ikk.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IKK คุณอิคคิดมาแล้ว !</title>
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&family=Press+Start+2P&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&family=Press+Start+2P&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap');
-
 :root{
   --sky:#9fe4f3;
   --sky2:#dff7fb;
@@ -945,6 +948,46 @@ button{cursor:pointer}
   font-size:16px;
   font-weight:700;
 }
+
+@keyframes invShimmer{
+  0%{background-position:200% 0}
+  100%{background-position:-200% 0}
+}
+
+.inv-skel-card{
+  display:flex;
+  flex-direction:column;
+  background:#fff;
+  border:3px solid #dbeaf0;
+  border-radius:16px;
+  padding:12px;
+  box-shadow:0 4px 0 rgba(116,204,226,.16);
+}
+
+.inv-skel-thumb,
+.inv-skel-line{
+  background:linear-gradient(90deg,#eef5f9 25%,#f8fbfd 50%,#eef5f9 75%);
+  background-size:200% 100%;
+  animation:invShimmer 1.3s ease-in-out infinite;
+}
+
+.inv-skel-thumb{
+  width:100%;
+  aspect-ratio:16 / 10;
+  border-radius:12px;
+  margin-bottom:10px;
+}
+
+.inv-skel-line{
+  height:14px;
+  border-radius:8px;
+  margin:0 auto 8px;
+}
+
+.inv-skel-line.w-title{width:76%;height:16px}
+.inv-skel-line.w-price{width:54%}
+.inv-skel-line.w-baht{width:42%;height:12px;margin-bottom:12px}
+.inv-skel-line.w-btn{width:100%;height:44px;border-radius:14px;margin-top:auto;margin-bottom:0}
 
 .inv-empty{
   grid-column:1 / -1;
@@ -2743,7 +2786,36 @@ function sortInventoryItems(list){
   });
 }
 
-function invLoadData(){
+let invFetchPromise=null;
+let invLastCacheJson='';
+let invLastFetchAt=0;
+
+function invFetchRemoteItems(){
+  if(!INVENTORY_API_URL)return Promise.resolve(null);
+  if(invFetchPromise)return invFetchPromise;
+  invFetchPromise=fetch(INVENTORY_API_URL,{
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({action:'list_items'}),
+    cache:'no-store'
+  })
+    .then(r=>r.json())
+    .then(data=>{
+      if(data&&data.status==='success'&&Array.isArray(data.items)){
+        const nextJson=JSON.stringify(data.items);
+        invLastFetchAt=Date.now();
+        try{localStorage.setItem(INV_CACHE_KEY,nextJson);}catch{}
+        return {ok:true,items:data.items,json:nextJson};
+      }
+      return {ok:false};
+    })
+    .finally(()=>{
+      invFetchPromise=null;
+    });
+  return invFetchPromise;
+}
+
+function invLoadData(forceRefresh=false){
   invState.loadError=false;
   if(!INVENTORY_API_URL){
     invState.items=sortInventoryItems(invReadDemoItems().filter(x=>x.active!==false));
@@ -2757,6 +2829,7 @@ function invLoadData(){
       const parsed=JSON.parse(cached);
       if(Array.isArray(parsed)){
         invState.items=sortInventoryItems(parsed.filter(x=>x.active!==false));
+        invLastCacheJson=cached;
         hasCache=true;
       }
     }
@@ -2764,28 +2837,34 @@ function invLoadData(){
   if(!hasCache)invState.loading=true;
   renderInventoryGrid();
 
-  fetch(INVENTORY_API_URL,{
-    method:'POST',
-    headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body:JSON.stringify({action:'list_items'}),
-    cache:'no-store'
-  })
-    .then(r=>r.json())
-    .then(data=>{
+  if(!forceRefresh&&hasCache&&!invFetchPromise&&invLastFetchAt>0&&(Date.now()-invLastFetchAt)<30000){
+    invState.loading=false;
+    return;
+  }
+
+  invFetchRemoteItems()
+    .then(res=>{
       invState.loading=false;
-      if(data&&data.status==='success'&&Array.isArray(data.items)){
+      if(res&&res.ok){
         invState.loadError=false;
-        try{localStorage.setItem(INV_CACHE_KEY,JSON.stringify(data.items));}catch{}
-        invState.items=sortInventoryItems(data.items.filter(x=>x.active!==false));
+        if(res.json!==invLastCacheJson||!hasCache){
+          invLastCacheJson=res.json;
+          invState.items=sortInventoryItems(res.items.filter(x=>x.active!==false));
+          if(document.getElementById('invGrid'))renderInventoryGrid();
+        }else if(!hasCache&&document.getElementById('invGrid')){
+          renderInventoryGrid();
+        }
       }else if(!hasCache){
         invState.loadError=true;
+        if(document.getElementById('invGrid'))renderInventoryGrid();
       }
-      if(document.getElementById('invGrid'))renderInventoryGrid();
     })
     .catch(()=>{
       invState.loading=false;
-      if(!hasCache)invState.loadError=true;
-      if(document.getElementById('invGrid'))renderInventoryGrid();
+      if(!hasCache){
+        invState.loadError=true;
+        if(document.getElementById('invGrid'))renderInventoryGrid();
+      }
     });
 }
 
@@ -2888,11 +2967,18 @@ function renderInventoryGrid(){
   const el=document.getElementById('invGrid');
   if(!el)return;
   if(invState.loading&&invState.items.length===0){
-    el.innerHTML=`<div class="inv-empty">กำลังโหลดรายการไอเทม...</div>`;
+    el.innerHTML=Array.from({length:4},()=>`
+      <div class="inv-skel-card" aria-hidden="true">
+        <div class="inv-skel-thumb"></div>
+        <div class="inv-skel-line w-title"></div>
+        <div class="inv-skel-line w-price"></div>
+        <div class="inv-skel-line w-baht"></div>
+        <div class="inv-skel-line w-btn"></div>
+      </div>`).join('');
     return;
   }
   if(invState.loadError&&invState.items.length===0){
-    el.innerHTML=`<div class="inv-empty"><p style="margin:0 0 10px">โหลดข้อมูลไอเทมไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อ</p><button type="button" class="inv-disc-btn" onclick="invLoadData()">ลองโหลดใหม่</button></div>`;
+    el.innerHTML=`<div class="inv-empty"><p style="margin:0 0 10px">โหลดข้อมูลไอเทมไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อ</p><button type="button" class="inv-disc-btn" onclick="invLoadData(true)">ลองโหลดใหม่</button></div>`;
     return;
   }
 
@@ -2903,7 +2989,7 @@ function renderInventoryGrid(){
   }
 
   const pct=invState.discountPct;
-  el.innerHTML=list.map(item=>{
+  el.innerHTML=list.map((item,idx)=>{
     const priceInfo=invResolvePrice(item,pct);
     const {baseEchoes,finalEchoes,hasStoreSale,isNoDiscount,effectivePct}=priceInfo;
     const baht=calc(finalEchoes,'e').price;
@@ -2924,7 +3010,7 @@ function renderInventoryGrid(){
       <article class="inv-card${count>0?' in-cart':''}">
         ${badgeText?`<span class="inv-badge">${invEscapeHtml(badgeText)}</span>`:''}
         <div class="inv-thumb${isUpload?' is-upload':''}">
-          <img src="${imgSrc}" alt="${invEscapeHtml(item.name)}">
+          <img src="${imgSrc}" alt="${invEscapeHtml(item.name)}" decoding="async"${idx>=4?' loading="lazy"':''}>
         </div>
         <h3 class="inv-item-name">${invEscapeHtml(item.name)}</h3>
         <div class="inv-price-row">
@@ -3188,6 +3274,9 @@ window.addEventListener('popstate',()=>navigate(pageFromUrl(),false));
   // URL มั่ว (เช่น /ikktoolkits/abc) -> แสดงหน้าแรกและแก้ URL ให้ถูก
   if(routingEnabled()&&trimSlash(location.pathname)!==trimSlash(urlFor(page))){
     history.replaceState({page},'',urlFor(page));
+  }
+  if(page!=='inventory'&&INVENTORY_API_URL){
+    setTimeout(()=>{invFetchRemoteItems().catch(()=>{});},250);
   }
 })();
 </script>
