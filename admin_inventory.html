@@ -135,11 +135,11 @@
             <select id="itemCategory" required
               class="w-full min-h-[46px] rounded-2xl border-2 border-slate-200 focus:border-[var(--sky)] focus:ring-4 focus:ring-[var(--sky)]/20 outline-none px-4 py-2.5 text-slate-700 bg-white transition">
               <option value="RECOMMEND">RECOMMEND (แนะนำ / วางขายอยู่)</option>
+              <option value="SOON">SOON (กำลังจะเข้า)</option>
               <option value="SKIN">SKIN</option>
               <option value="ACCESSORIES">ACCESSORIES</option>
               <option value="PET">PET</option>
               <option value="ROOM">ROOM</option>
-              <option value="SOON">SOON (กำลังจะเข้า)</option>
             </select>
           </div>
 
@@ -273,7 +273,7 @@
   const TOKEN_EXPIRY_KEY = 'ikk_inv_admin_token_expiry';
   const REQUEST_TIMEOUT_MS = 15000;
   const IS_DEMO_MODE = !INVENTORY_API_URL;
-  const CATEGORIES = ['ALL', 'RECOMMEND', 'SKIN', 'ACCESSORIES', 'PET', 'ROOM', 'SOON'];
+  const CATEGORIES = ['ALL', 'RECOMMEND', 'SOON', 'SKIN', 'ACCESSORIES', 'PET', 'ROOM'];
 
   function makeSvgDataUri(bg, border, emoji, label) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect x="6" y="6" width="168" height="168" rx="24" fill="${bg}" stroke="${border}" stroke-width="6"/><text x="90" y="92" font-size="60" text-anchor="middle" dominant-baseline="middle">${emoji}</text><text x="90" y="148" font-family="sans-serif" font-size="16" font-weight="700" fill="#25224b" text-anchor="middle">${label}</text></svg>`;
